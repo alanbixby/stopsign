@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>comma four · Stop Sign &amp; Red Light Guide</title>
+<meta name="description" content="Check whether your car stops for red lights and stop signs on openpilot, sunnypilot, or StarPilot, and walk through Alpha Longitudinal setup on comma four.">
+<meta name="theme-color" content="#08090c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="comma four · Stop Sign &amp; Red Light Guide">
+<meta property="og:description" content="Check compatibility for 540+ cars and follow step-by-step Alpha Longitudinal setup on comma four.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #08090c;
+  --surface: #111318;
+  --surface2: #171a22;
+  --border: #232732;
+  --border-hi: #353b4a;
+  --ink: #f4f5f7;
+  --muted: #98a0ae;
+  --faint: #6c7382;
+  --lime: #51ff00;
+  --lime-hover: #44e000;
+  --lime-ink: #050a02;
+  --ok: #22c55e;
+  --ok-bg: rgba(34, 197, 94, 0.14);
+  --ok-ink: #4ade80;
+  --warn: #eab308;
+  --warn-bg: rgba(234, 179, 8, 0.12);
+  --warn-border: rgba(234, 179, 8, 0.36);
+  --warn-ink: #fde047;
+  --no-bg: rgba(148, 163, 184, 0.13);
+  --no-ink: #b6becb;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface2: #eceff3;
+  --border: #dfe3ea;
+  --border-hi: #c4cbd6;
+  --ink: #0f1218;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --ok-bg: rgba(34, 197, 94, 0.14);
+  --ok-ink: #15803d;
+  --warn-bg: #fefce8;
+  --warn-border: #eab308;
+  --warn-ink: #854d0e;
+  --no-bg: #e5e7eb;
+  --no-ink: #4b5563;
+  --shadow: 0 14px 36px rgba(15, 18, 24, 0.1);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { min-height: 100%; overflow-anchor: none; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+}
+::selection { background: var(--lime); color: #000; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px max(16px, 4vw);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.crumbs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.crumbs::-webkit-scrollbar { display: none; }
+.crumb {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 99px;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.crumb:hover { border-color: var(--border-hi); color: var(--ink); }
+.crumb.cur {
+  border-color: color-mix(in srgb, var(--lime) 55%, var(--border));
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
+}
+.crumb-sep { flex: none; color: var(--faint); font-size: 12px; user-select: none; }
+.top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.icon-btn:hover { border-color: var(--border-hi); color: var(--ink); }
+.icon-btn svg { width: 15px; height: 15px; }
+
+/* ---------- Main stage ---------- */
+.stage {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(22px, 4.5vw, 44px) 18px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+}
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.kicker b { color: var(--lime); }
+:root[data-theme="light"] .kicker b { color: #16a34a; }
+.head { max-width: 560px; }
+.head h1, .head h2 {
+  margin: 0 0 10px;
+  font-size: clamp(27px, 4.6vw, 38px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  margin: 0;
+  font-size: clamp(16px, 2vw, 18px);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.lede b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Software & Branch Picker ---------- */
+.sw-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 600px;
+}
+.sw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 14px;
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color .16s, background .16s, transform .14s;
+}
+.sw-card:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+.sw-card.on {
+  border-color: var(--lime);
+  background: color-mix(in srgb, var(--lime) 7%, var(--surface));
+}
+.sw-mark {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  background: #000;
+  border: 1px solid #262a33;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+}
+.sw-mark svg { width: 38px; height: 38px; }
+.sw-mark img { width: 42px; height: 42px; object-fit: contain; }
+.sw-card.on .sw-mark { box-shadow: 0 0 0 2.5px var(--lime); }
+.sw-card b { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+
+.branch-box {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.branch-box .blabel { font-size: 14px; font-weight: 600; color: var(--muted); }
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pill-btn {
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--ink);
+  border-radius: 99px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.pill-btn:hover { border-color: var(--border-hi); }
+.pill-btn.on {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 600;
+}
+
+/* ---------- Car Search ---------- */
+.search-wrap {
+  width: 100%;
+  max-width: 560px;
+  position: relative;
+  z-index: 15;
+  text-align: left;
+}
+.search-field { position: relative; }
+.search-field svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 19px;
+  height: 19px;
+  color: var(--faint);
+  pointer-events: none;
+}
+.search-field input {
+  width: 100%;
+  height: 54px;
+  padding: 0 42px 0 46px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 16px Inter, system-ui, sans-serif;
+  transition: border-color .15s;
+}
+.search-field input:focus { border-color: var(--lime); outline: none; }
+.search-field input::placeholder { color: var(--faint); font-weight: 400; }
+.clear-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface2);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.clear-btn:hover { color: var(--ink); }
+.search-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: min(360px, 50vh);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.search-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.search-list li.act, .search-list li[role="option"]:hover {
+  background: color-mix(in srgb, var(--lime) 13%, transparent);
+}
+.search-list li b { display: block; font-size: 15px; font-weight: 600; }
+.search-list li small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.search-list li.info-row {
+  cursor: default;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 12px;
+}
+.search-hint { margin: 8px 2px 0; font-size: 13px; color: var(--faint); }
+
+.tag {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.tag.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.tag.mid { background: var(--warn-bg); color: var(--warn-ink); }
+.tag.no { background: var(--no-bg); color: var(--no-ink); }
+
+/* ---------- Verdict Card ---------- */
+.verdict {
+  width: 100%;
+  max-width: 560px;
+  text-align: left;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.verdict-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.verdict-ask { font-size: 13.5px; color: var(--muted); font-weight: 500; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.badge.mid { background: var(--warn-bg); color: var(--warn-ink); }
+.badge.no { background: var(--no-bg); color: var(--no-ink); }
+
+.ba-grid { display: grid; gap: 10px; }
+.ba-row {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface2);
+}
+.ba-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+.ba-dot.ok { background: var(--ok); color: #031509; }
+.ba-dot.no { background: var(--border-hi); color: var(--ink); }
+.ba-dot svg { width: 14px; height: 14px; }
+.ba-row strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); margin-bottom: 2px; }
+.ba-row p { margin: 0; font-size: 15px; color: var(--ink); }
+.verdict-one { margin: 0; font-size: 15.5px; color: var(--ink); }
+.verdict-notes {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.verdict-notes p { margin: 0; }
+.verdict-notes b { color: var(--ink); }
+
+/* ---------- Callouts & Cards ---------- */
+/* ---------- Elevated Safety Warning Card ---------- */
+.risk-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 28px 26px 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(234, 179, 8, 0.14), transparent 70%),
+    var(--surface);
+  border: 1px solid color-mix(in srgb, var(--warn) 36%, var(--border));
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+:root[data-theme="light"] .risk-card {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(234, 179, 8, 0.13), transparent 70%),
+    var(--surface);
+}
+.risk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.risk-pill svg { width: 15px; height: 15px; color: var(--warn); flex: none; }
+.risk-card h2 {
+  margin: 0;
+  font-size: clamp(23px, 3.6vw, 28px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.risk-body {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.risk-main {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.risk-main mark {
+  background: transparent;
+  color: var(--warn-ink);
+  font-weight: 700;
+}
+.risk-cmbs {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--warn-ink);
+}
+.risk-next {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 440px;
+}
+.risk-next b { color: var(--ink); font-weight: 600; }
+.risk-actions {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+.risk-actions .btn { width: 100%; }
+
+.warn-box {
+  width: 100%;
+  max-width: 560px;
+  text-align: left;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.warn-box b { font-weight: 700; }
+.info-card {
+  width: 100%;
+  max-width: 560px;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.info-card b { color: var(--ink); font-weight: 600; }
+.info-card p { margin: 0; }
+.info-card p + p { margin-top: 8px; }
+
+.step-list {
+  width: 100%;
+  max-width: 540px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.step-list li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 15.5px;
+}
+.step-list li i {
+  font-style: normal;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 700;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.url-copy {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--lime) 45%, var(--border));
+}
+.url-copy code {
+  font: 600 14.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.copy-btn {
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 15px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.copy-btn:hover { background: var(--lime-hover); }
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+.btn {
+  min-height: 50px;
+  padding: 0 28px;
+  border-radius: 99px;
+  border: 1.5px solid transparent;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-size: 16.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s, transform .12s, border-color .15s;
+}
+.btn:hover:not(:disabled) { background: var(--lime-hover); transform: translateY(-1px); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn.alt {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-hi);
+  font-weight: 600;
+}
+.btn.alt:hover:not(:disabled) { background: var(--surface2); border-color: var(--muted); }
+.text-link {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.text-link:hover { color: var(--ink); text-decoration: underline; }
+.inline-link {
+  display: inline;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--lime);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+:root[data-theme="light"] .inline-link { color: #15803d; }
+.inline-link:hover { opacity: 0.85; }
+
+/* ---------- Optional Drawer (First-time install / Troubleshoot power) ---------- */
+.drawer {
+  width: 100%;
+  max-width: 600px;
+  text-align: left;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.drawer summary {
+  padding: 14px 18px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ink);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drawer summary::-webkit-details-marker { display: none; }
+.drawer summary::after { content: "+"; font-size: 18px; color: var(--muted); font-weight: 500; }
+.drawer[open] summary::after { content: "−"; }
+.drawer-body {
+  padding: 0 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.drawer-body p { margin: 0; }
+
+/* ---------- Result / Eight-ball ---------- */
+.result-badge {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.result-badge svg { width: 38px; height: 38px; }
+.result-badge.ok { background: var(--ok); color: #031509; }
+.result-badge.stop { background: var(--warn); color: #1b1400; }
+.result-badge.info { background: var(--surface2); border: 1.5px solid var(--border-hi); color: var(--ink); }
+
+/* ---------- Alpha Confirmed Side-by-Side HUD Verification ---------- */
+.hud-compare {
+  width: 100%;
+  max-width: 680px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+.hud-card {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hud-card.active {
+  border-color: color-mix(in srgb, var(--lime) 60%, var(--border));
+  background: color-mix(in srgb, var(--lime) 4%, var(--surface));
+}
+.hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hud-tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  letter-spacing: 0.02em;
+}
+.hud-tag.stock { background: var(--no-bg); color: var(--no-ink); }
+.hud-tag.alpha { background: var(--ok-bg); color: var(--ok-ink); }
+.hud-shot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 536 / 240;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid #262a34;
+}
+.hud-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Subtle callout ring around the longitudinal indicator icon (left bar on op/sp, bottom-right rail on StarPilot) */
+.hud-ring {
+  position: absolute;
+  left: 0.8%;
+  top: 29%;
+  width: 12.2%;
+  height: 41%;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+.hud-ring.right {
+  left: 88.2%;
+  top: 66%;
+  width: 11.2%;
+  height: 32%;
+}
+.hud-card.active .hud-ring {
+  border-color: var(--lime);
+  box-shadow: 0 0 14px rgba(81, 255, 0, 0.55);
+}
+.hud-cap {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.hud-cap b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 620px) {
+  .hud-compare { grid-template-columns: 1fr; }
+}
+
+.tips {
+  width: 100%;
+  max-width: 540px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.tips li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.tips li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  margin-top: 9px;
+}
+.tips b { color: var(--ink); font-weight: 600; }
+
+/* ================================================================
+   1:1 comma four MP4 Walkthrough Player
+   ================================================================ */
+.sim-slot { width: 100%; max-width: 600px; }
+.vp-wrap {
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vp-bezel {
+  width: 100%;
+  padding: 12px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #1b1d23, #0c0d11);
+  border: 1.5px solid #2c303b;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="light"] .vp-bezel {
+  box-shadow: 0 16px 36px rgba(15, 18, 24, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.vp-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1072 / 480;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+}
+.vp-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+.vp-overlay {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.42);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .18s;
+}
+.vp-overlay:hover { background: rgba(0, 0, 0, 0.28); }
+.vp-play-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  border-radius: 99px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-size: 15.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  transition: transform .15s, background .15s;
+}
+.vp-overlay:hover .vp-play-pill { background: var(--lime-hover); transform: scale(1.03); }
+.vp-play-pill svg { width: 17px; height: 17px; flex: none; }
+.vp-play-pill em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.14);
+}
+.vp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+.vp-hint { font-size: 13px; color: var(--muted); }
+.vp-speeds {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.vp-spd {
+  border: 0;
+  border-radius: 99px;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vp-spd:hover { color: var(--ink); }
+.vp-spd.on { background: var(--lime); color: var(--lime-ink); }
+
+.path-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---------- Footer ---------- */
+.foot {
+  padding: 20px 18px 34px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--faint);
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+.foot p { margin: 4px auto; max-width: 620px; }
+
+/* ---------- Mobile refinements ---------- */
+@media (max-width: 679px) {
+  .desktop-only { display: none !important; }
+  .stage { padding: 18px 14px 32px; gap: 18px; }
+  .sw-grid { grid-template-columns: 1fr; gap: 8px; }
+  .sw-card {
+    flex-direction: row;
+    padding: 12px 16px;
+    border-radius: 14px;
+    gap: 14px;
+  }
+  .sw-mark { width: 46px; height: 46px; border-radius: 12px; }
+  .sw-mark svg { width: 28px; height: 28px; }
+  .sw-mark img { width: 32px; height: 32px; }
+  .btn { width: 100%; }
+  .url-copy { flex-direction: column; align-items: stretch; padding: 12px; }
+  .copy-btn { width: 100%; }
+}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <nav class="crumbs" id="crumbs" aria-label="Progress"></nav>
+  <div class="top-actions">
+    <button type="button" class="icon-btn" id="reset-top" hidden>Start over</button>
+    <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch theme"></button>
+  </div>
+</header>
+<main class="stage" id="stage"></main>
+<footer class="foot">
+  <p>Community guide for comma four — not affiliated with comma.ai, sunnypilot, or StarPilot.</p>
+  <p>Stop sign and red light detection can miss stops. Always stay ready to brake. Vehicle data as of December 15, 2026.</p>
+</footer>
+<script>
+/* Calm, user-initiated 1:1 comma four video walkthrough player.
+   - Never autoplays or loops
+   - Uses Blob URLs for embedded data URIs (fixes seeking/decoding across browsers)
+   - Prefers royalty-free VP9 WebM (works in Electron, Linux Chromium, Chrome, Firefox, Safari)
+     with automatic fallback to MP4 and GIF so playback never fails silently
+   - Defaults to 0.7x speed (readable pace) with 0.5x / 0.7x / 1x speed pills */
+(() => {
+  const ICO_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const ICO_REPLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>';
+
+  const CLIPS = {
+    op_offroad:   { file: 'openpilot-offroad',        label: 'Going Offroad on openpilot',            dur: 10 },
+    op_uninstall: { file: 'openpilot-four-uninstall', label: 'Uninstalling openpilot',                dur: 10 },
+    op_install:   { file: 'openpilot-four-setup',     label: 'Installing nightly-dev',                dur: 25 },
+    op_alpha:     { file: 'openpilot-four',           label: 'Enabling alpha longitudinal',           dur: 15 },
+    sp_install:   { file: 'sunnypilot-setup',         label: 'Installing sunnypilot (release-mici)',  dur: 26 },
+    sp_offroad:   { file: 'sunnypilot-offroad',       label: 'Enabling Always Offroad on sunnypilot', dur: 6  },
+    sp_alpha:     { file: 'sunnypilot-four',          label: 'Enabling alpha longitudinal',           dur: 16 },
+    sp_exp:       { file: 'sunnypilot-experimental',  label: 'Turning on Experimental Mode',          dur: 5  },
+    sp_exit:      { file: 'sunnypilot-exit',          label: 'Exiting Always Offroad',                dur: 5  },
+    st_offroad:   { file: 'starpilot-offroad',        label: 'Using Force Off-road on StarPilot',     dur: 8  },
+    st_alpha:     { file: 'starpilot-four',           label: 'Enabling alpha longitudinal',           dur: 17 }
+  };
+
+  const blobCache = new Map();
+
+  function toPlayableUrl(url) {
+    if (!url || !url.startsWith('data:')) return url;
+    if (blobCache.has(url)) return blobCache.get(url);
+    try {
+      const comma = url.indexOf(',');
+      const meta = url.slice(5, comma);
+      const mime = meta.split(';')[0] || 'video/webm';
+      const bin = atob(url.slice(comma + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const objUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      blobCache.set(url, objUrl);
+      return objUrl;
+    } catch {
+      return url;
+    }
+  }
+
+  function mount(host, clipId, mediaFn, hasMediaFn) {
+    const info = CLIPS[clipId];
+    if (!info) return { destroy() {} };
+
+    let speed = 1;
+    let started = false;
+    let sourceIdx = 0;
+
+    const fmtDur = () => Math.round(info.dur / speed) + 's';
+    const pngUrl = mediaFn(info.file + '.png');
+
+    // Build ordered candidate sources: prefer VP9 WebM (royalty-free, works in Electron/Linux/Firefox/Chrome/Safari),
+    // then MP4 fallback if present
+    const testVideo = document.createElement('video');
+    const canWebm = Boolean(testVideo.canPlayType('video/webm; codecs="vp9"') || testVideo.canPlayType('video/webm'));
+    const canMp4 = Boolean(testVideo.canPlayType('video/mp4; codecs="avc1.42E01E"') || testVideo.canPlayType('video/mp4'));
+    const candidates = [];
+    const addIf = (ext) => {
+      const name = info.file + ext;
+      if (!hasMediaFn || hasMediaFn(name)) candidates.push(name);
+    };
+    if (canWebm) { addIf('.webm'); addIf('.mp4'); }
+    else if (canMp4) { addIf('.mp4'); addIf('.webm'); }
+    else { addIf('.webm'); addIf('.mp4'); }
+    if (!candidates.length) candidates.push(info.file + '.webm', info.file + '.mp4');
+
+    host.innerHTML =
+      '<figure class="vp-wrap">' +
+        '<div class="vp-bezel">' +
+          '<div class="vp-frame">' +
+            '<video class="vp-video" poster="' + pngUrl + '" muted playsinline preload="none" aria-label="' + info.label + '"></video>' +
+            '<button type="button" class="vp-overlay" data-vp="play" aria-label="Play walkthrough: ' + info.label + '">' +
+              '<span class="vp-play-pill">' + ICO_PLAY + '<span data-vp="cta">Watch walkthrough</span><em data-vp="dur">' + fmtDur() + '</em></span>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="vp-bar">' +
+          '<span class="vp-hint">Real comma four screen · tap play when ready</span>' +
+          '<div class="vp-speeds" role="group" aria-label="Playback speed">' +
+            [0.5, 0.7, 1].map(r =>
+              '<button type="button" class="vp-spd' + (r === speed ? ' on' : '') + '" data-spd="' + r + '" aria-pressed="' + (r === speed) + '">' + r + '×</button>'
+            ).join('') +
+          '</div>' +
+        '</div>' +
+      '</figure>';
+
+    const video = host.querySelector('.vp-video');
+    const overlay = host.querySelector('[data-vp="play"]');
+    const cta = host.querySelector('[data-vp="cta"]');
+    const durEl = host.querySelector('[data-vp="dur"]');
+    const hint = host.querySelector('.vp-hint');
+    const speedBtns = [...host.querySelectorAll('[data-spd]')];
+
+    function loadAndPlay() {
+      const name = candidates[sourceIdx];
+      if (!name) {
+        hint.textContent = 'This browser could not decode the video clip.';
+        overlay.hidden = false;
+        return;
+      }
+      const rawUrl = mediaFn(name);
+      const srcUrl = toPlayableUrl(rawUrl);
+      video.src = srcUrl;
+      video.controls = true;
+      video.defaultPlaybackRate = speed;
+      video.playbackRate = speed;
+      video.load();
+      const p = video.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          // Try next candidate codec on decode/play rejection
+          if (sourceIdx + 1 < candidates.length) {
+            sourceIdx++;
+            loadAndPlay();
+          } else {
+            hint.textContent = 'Tap play on the video controls to start.';
+          }
+        });
+      }
+    }
+
+    function startPlayback() {
+      overlay.hidden = true;
+      hint.textContent = 'Playing at ' + speed + '× speed';
+      if (!started) {
+        started = true;
+        loadAndPlay();
+      } else {
+        if (video.ended) video.currentTime = 0;
+        video.defaultPlaybackRate = speed;
+        video.playbackRate = speed;
+        const p = video.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+
+    overlay.addEventListener('click', startPlayback);
+
+    video.addEventListener('error', () => {
+      if (!started) return;
+      if (sourceIdx + 1 < candidates.length) {
+        sourceIdx++;
+        loadAndPlay();
+      } else {
+        hint.textContent = 'Could not decode video in this browser.';
+        overlay.hidden = false;
+      }
+    });
+
+    video.addEventListener('loadedmetadata', () => {
+      video.defaultPlaybackRate = speed;
+      video.playbackRate = speed;
+    });
+
+    video.addEventListener('play', () => {
+      overlay.hidden = true;
+      video.playbackRate = speed;
+      hint.textContent = 'Playing at ' + speed + '× speed';
+    });
+
+    video.addEventListener('ended', () => {
+      cta.textContent = 'Watch again';
+      const svg = overlay.querySelector('.vp-play-pill svg');
+      if (svg) svg.outerHTML = ICO_REPLAY;
+      durEl.textContent = fmtDur();
+      overlay.hidden = false;
+      hint.textContent = 'Finished · tap to watch again';
+    });
+
+    speedBtns.forEach(b => {
+      b.addEventListener('click', () => {
+        speed = parseFloat(b.dataset.spd);
+        speedBtns.forEach(x => {
+          const on = x === b;
+          x.classList.toggle('on', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
+        durEl.textContent = fmtDur();
+        video.defaultPlaybackRate = speed;
+        video.playbackRate = speed;
+        if (started && !video.paused && !video.ended) {
+          hint.textContent = 'Playing at ' + speed + '× speed';
+        }
+      });
+    });
+
+    return {
+      destroy() {
+        try { video.pause(); video.removeAttribute('src'); video.load(); } catch {}
+      }
+    };
+  }
+
+  window.WalkthroughPlayer = { mount, CLIPS };
+})();
+
+</script>
+<script>
+/* comma four stop sign & red light setup guide — rebuilt from scratch */
+(() => {
+  const CARS = [{"n":"Acura ADX 2025-26","mk":"Acura","pk":"All","o":"U","s":"A","c":1,"p":"A","disp":1},{"n":"Acura ILX 2016-18","mk":"Acura","pk":"Technology Plus Package or AcuraWatch Plus","o":"N","s":"N","p":"N"},{"n":"Acura ILX 2019","mk":"Acura","pk":"All","o":"N","s":"N","p":"N"},{"n":"Acura Integra 2023-26","mk":"Acura","pk":"All","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Acura MDX 2014-16","mk":"Acura","pk":"Advance Package","o":"X","s":"X","p":"N","po":1},{"n":"Acura MDX 2017-19","mk":"Acura","pk":"All","o":"X","s":"X","p":"N","po":1},{"n":"Acura MDX 2020","mk":"Acura","pk":"All","o":"X","s":"X","p":"N","po":1},{"n":"Acura MDX 2022-24","mk":"Acura","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Acura MDX 2025-26","mk":"Acura","pk":"All except Type S","o":"S","s":"S","p":"S"},{"n":"Acura MDX Hybrid 2017-19","mk":"Acura","pk":"All","o":"X","s":"X","p":"N","po":1},{"n":"Acura MDX Hybrid 2020","mk":"Acura","pk":"All","o":"X","s":"X","p":"N","po":1},{"n":"Acura RDX 2016-18","mk":"Acura","pk":"AcuraWatch Plus or Advance Package","o":"N","s":"N","p":"N"},{"n":"Acura RDX 2019-21","mk":"Acura","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Acura RDX 2022-24","mk":"Acura","pk":"All","o":"D","s":"D","p":"D"},{"n":"Acura TLX 2015-17","mk":"Acura","pk":"Advance Package","o":"X","s":"X","p":"N","po":1},{"n":"Acura TLX 2018-20","mk":"Acura","pk":"All","o":"X","s":"X","p":"N","po":1},{"n":"Acura TLX 2021-22","mk":"Acura","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Acura TLX 2025","mk":"Acura","pk":"All","o":"S","s":"S","p":"S"},{"n":"Audi A3 2014-19","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Audi A3 Sportback e-tron 2017-18","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Audi Q2 2018","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Audi Q3 2019-24","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Audi Q4 e-tron 2021-23","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"N","po":1,"meb":1},{"n":"Audi Q4 e-tron 2024-25","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"N","po":1,"meb":1},{"n":"Audi Q5 2013-17","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Audi RS3 2018","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Audi S3 2015-17","mk":"Audi","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Buick Baby Enclave (SDGM Harness) 2020-23","mk":"Buick","pk":"Driver Assist Package","o":"X","s":"X","p":"S","po":1},{"n":"Buick Envision (CN SDGM Retrofit) 2016","mk":"Buick","pk":"Custom cross-flashed ADAS stack and SDGM harness","o":"X","s":"X","p":"S","po":1},{"n":"Buick LaCrosse (ASCM Harness) 2017-19","mk":"Buick","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"Buick LaCrosse (OBD-II Harness) 2017-19","mk":"Buick","pk":"Driver Confidence Package 2","o":"X","s":"X","p":"N","po":1},{"n":"Buick LaCrosse 2017-19","mk":"Buick","pk":"Driver Confidence Package 2","o":"X","s":"X","p":"X"},{"n":"Buick LaCrosse US (ASCM Harness) 2019","mk":"Buick","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"Buick Regal Essence (OBD-II Harness) 2018","mk":"Buick","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"N","po":1},{"n":"BYD Atto 3 2022-25","mk":"BYD","pk":"All","o":"X","s":"X","p":"D","po":1},{"n":"Cadillac ATS Premium Performance (OBD-II Harness) 2018","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac CT6 (CC)","mk":"Cadillac","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac Escalade (ASCM Harness) 2018","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"Cadillac Escalade (OBD-II Harness) 2017","mk":"Cadillac","pk":"Driver Assist Package","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac Escalade 2017","mk":"Cadillac","pk":"Driver Assist Package","o":"X","s":"X","p":"X"},{"n":"Cadillac Escalade ESV (OBD-II Harness) 2016","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac Escalade ESV (OBD-II Harness) 2019","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac Escalade ESV 2016","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"X"},{"n":"Cadillac Escalade ESV 2019","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"X"},{"n":"Cadillac Escalade ESV Platinum (ASCM Harness) 2019","mk":"Cadillac","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"Cadillac XT4 (CC)","mk":"Cadillac","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac XT4 (SDGM Harness) 2023","mk":"Cadillac","pk":"Driver Assist Package","o":"X","s":"X","p":"S","po":1},{"n":"Cadillac XT4 2023","mk":"Cadillac","pk":"Driver Assist Package","o":"X","s":"X","p":"X"},{"n":"Cadillac XT5 (CC)","mk":"Cadillac","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"Cadillac XT5 (SDGM Harness) 2022","mk":"Cadillac","pk":"Driver Assist Package","o":"X","s":"X","p":"S","po":1},{"n":"Cadillac XT6 (SDGM Harness) 2020","mk":"Cadillac","pk":"Driver Assist Package","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Blazer (SDGM Harness) 2019-25","mk":"Chevrolet","pk":"Driver Assist Package","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Bolt ACC 2022-23","mk":"Chevrolet","pk":"ACC; recognized camera layout required","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Chevrolet Bolt EUV (ACC with pedal interceptor) 2022-23","mk":"Chevrolet","pk":"ACC with installed pedal interceptor","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Bolt EUV (cruise control with pedal interceptor) 2022-23","mk":"Chevrolet","pk":"Cruise control with installed pedal interceptor","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Bolt EUV 2022-23","mk":"Chevrolet","pk":"Premier or Premier Redline Trim, without Super Cruise Package","o":"A","s":"A","p":"A","disp":1},{"n":"Chevrolet Bolt EUV LT Non-ACC 2022-23","mk":"Chevrolet","pk":"No Adaptive Cruise Control (Non-ACC)","o":"X","s":"L","p":"X"},{"n":"Chevrolet Bolt EV (ACC with pedal interceptor) 2022-23","mk":"Chevrolet","pk":"ACC with installed pedal interceptor","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Bolt EV (cruise control with pedal interceptor) 2022-23","mk":"Chevrolet","pk":"Cruise control with installed pedal interceptor","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Bolt EV 2017","mk":"Chevrolet","pk":"Cruise control with installed pedal interceptor","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Bolt EV 2018-21","mk":"Chevrolet","pk":"Cruise control with installed pedal interceptor","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Bolt EV 2022-23","mk":"Chevrolet","pk":"2LT Trim with Adaptive Cruise Control Package","o":"A","s":"A","p":"A","disp":1},{"n":"Chevrolet Bolt EV LT Non-ACC 2022-23","mk":"Chevrolet","pk":"No Adaptive Cruise Control (Non-ACC)","o":"X","s":"L","p":"X"},{"n":"Chevrolet Bolt EV Non-ACC 2017","mk":"Chevrolet","pk":"No Adaptive Cruise Control (Non-ACC)","o":"X","s":"L","p":"X"},{"n":"Chevrolet Bolt EV Non-ACC 2018-21","mk":"Chevrolet","pk":"No Adaptive Cruise Control (Non-ACC)","o":"X","s":"L","p":"X"},{"n":"Chevrolet Equinox (CC)","mk":"Chevrolet","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Equinox 2019-22","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC)","o":"A","s":"A","p":"D"},{"n":"Chevrolet Equinox Non-ACC 2019-22","mk":"Chevrolet","pk":"No Adaptive Cruise Control (Non-ACC)","o":"X","s":"L","p":"X"},{"n":"Chevrolet Malibu (ASCM Harness) 2017-19","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Malibu (CC)","mk":"Chevrolet","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Malibu (SDGM Harness) 2019","mk":"Chevrolet","pk":"SDGM Harness","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Malibu Hybrid (CC)","mk":"Chevrolet","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Malibu Non-ACC 2016-23","mk":"Chevrolet","pk":"No Adaptive Cruise Control (Non-ACC)","o":"X","s":"L","p":"X"},{"n":"Chevrolet Malibu Premier (OBD-II Harness) 2017","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Silverado (CC)","mk":"Chevrolet","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Silverado 1500 2020-21","mk":"Chevrolet","pk":"Safety Package II","o":"A","s":"A","p":"D"},{"n":"Chevrolet Suburban (Camera Harness)","mk":"Chevrolet","pk":"Manual camera configuration; recognized CAN layout required","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Suburban (CC)","mk":"Chevrolet","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Suburban (OBD-II Harness)","mk":"Chevrolet","pk":"Configuration-specific install; observed CAN sources required","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Suburban Premier (ASCM Harness) 2016-20","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Trailblazer (CC)","mk":"Chevrolet","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Trailblazer 2021-22","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC)","o":"A","s":"A","p":"D"},{"n":"Chevrolet Traverse (SDGM Harness) 2022-23","mk":"Chevrolet","pk":"RS, Premier, or High Country Trim","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Traverse 2022-23","mk":"Chevrolet","pk":"RS, Premier, or High Country Trim","o":"X","s":"X","p":"X"},{"n":"Chevrolet Trax (Camera Harness)","mk":"Chevrolet","pk":"Manual camera configuration; recognized CAN layout required","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Volt (ASCM Harness) 2017-18","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC); custom ASCM harness install","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Volt (Camera Harness)","mk":"Chevrolet","pk":"Manual configuration; recognized camera layout required","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Volt (CC)","mk":"Chevrolet","pk":"Manual development configuration; installation must be verified","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Volt (OBD-II Harness) 2017-18","mk":"Chevrolet","pk":"ACC or flashed bypass (alpha long)","o":"X","s":"X","p":"N","po":1},{"n":"Chevrolet Volt (SDGM Harness) 2019","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"S","po":1},{"n":"Chevrolet Volt 2017-18","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"X"},{"n":"Chevrolet Volt 2019","mk":"Chevrolet","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"X"},{"n":"Chrysler Pacifica 2017-18","mk":"Chrysler","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Chrysler Pacifica 2019-20","mk":"Chrysler","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Chrysler Pacifica 2021-23","mk":"Chrysler","pk":"All","o":"S","s":"S","p":"S"},{"n":"Chrysler Pacifica Hybrid 2017-18","mk":"Chrysler","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Chrysler Pacifica Hybrid 2019-25","mk":"Chrysler","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"comma body","mk":"comma","pk":"All","o":"N","s":"N","p":"X"},{"n":"CUPRA Ateca 2018-23","mk":"CUPRA","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"CUPRA Born 2021-23","mk":"CUPRA","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"N","g":1,"s":"N","p":"N","meb":1},{"n":"Dodge Durango 2020-21","mk":"Dodge","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Ford Bronco Sport 2021-24","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"N","s":"N","p":"A"},{"n":"Ford Edge 2022","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"X","s":"X","p":"A","po":1},{"n":"Ford Escape 2020-22","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"N","s":"N","p":"A"},{"n":"Ford Escape 2023-24","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"A","s":"A","p":"A"},{"n":"Ford Escape Hybrid 2020-22","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"N","s":"N","p":"A"},{"n":"Ford Escape Hybrid 2023-24","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"A","s":"A","p":"A"},{"n":"Ford Escape Plug-in Hybrid 2020-22","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"N","s":"N","p":"A"},{"n":"Ford Escape Plug-in Hybrid 2023-24","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"A","s":"A","p":"A"},{"n":"Ford Expedition 2022-24","mk":"Ford","pk":"Co-Pilot360 Assist 2.0","o":"A","s":"A","p":"A"},{"n":"Ford Explorer 2020-24","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"N","s":"N","p":"A"},{"n":"Ford Explorer Hybrid 2020-24","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"N","s":"N","p":"A"},{"n":"Ford F-150 2021-23","mk":"Ford","pk":"Co-Pilot360 Assist 2.0","o":"A","s":"A","p":"A"},{"n":"Ford F-150 Hybrid 2021-23","mk":"Ford","pk":"Co-Pilot360 Assist 2.0","o":"A","s":"A","p":"A"},{"n":"Ford F-150 Lightning 2022-23","mk":"Ford","pk":"Co-Pilot360 Assist 2.0","o":"X","s":"X","p":"A","pa":"Ford F-150 Lightning 2022-25"},{"n":"Ford Focus 2018-22","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"N","s":"N","p":"A"},{"n":"Ford Focus Hybrid 2018-22","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"N","s":"N","p":"A"},{"n":"Ford Kuga 2020-23","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"N","s":"N","p":"A"},{"n":"Ford Kuga Hybrid 2020-23","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"N","s":"N","p":"A"},{"n":"Ford Kuga Hybrid 2024","mk":"Ford","pk":"All","o":"A","s":"A","p":"A"},{"n":"Ford Kuga Plug-in Hybrid 2020-23","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"N","s":"N","p":"A"},{"n":"Ford Kuga Plug-in Hybrid 2024","mk":"Ford","pk":"All","o":"A","s":"A","p":"A"},{"n":"Ford Maverick 2022","mk":"Ford","pk":"LARIAT Luxury","o":"N","s":"N","p":"A"},{"n":"Ford Maverick 2023-24","mk":"Ford","pk":"Co-Pilot360 Assist","o":"N","s":"N","p":"A"},{"n":"Ford Maverick Hybrid 2022","mk":"Ford","pk":"LARIAT Luxury","o":"N","s":"N","p":"A"},{"n":"Ford Maverick Hybrid 2023-24","mk":"Ford","pk":"Co-Pilot360 Assist","o":"N","s":"N","p":"A"},{"n":"Ford Mondeo 2014-22","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"X","s":"X","p":"A","po":1},{"n":"Ford Mustang Mach-E 2021-24","mk":"Ford","pk":"All","o":"A","s":"A","p":"A"},{"n":"Ford Ranger 2024","mk":"Ford","pk":"Adaptive Cruise Control with Lane Centering","o":"A","s":"A","p":"A"},{"n":"Ford Transit 2025","mk":"Ford","pk":"Co-Pilot360 Assist+","o":"X","s":"X","p":"A","po":1},{"n":"Genesis G70 2018","mk":"Genesis","pk":"All","o":"S","s":"S","p":"S"},{"n":"Genesis G70 2019-21","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis G70 2022-23","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis G70 Non-SCC 2021","mk":"Genesis","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Genesis G80 (2.5T Advanced Trim, with HDA II) 2024","mk":"Genesis","pk":"Highway Driving Assist II","o":"A","s":"A","p":"A"},{"n":"Genesis G80 2017","mk":"Genesis","pk":"All","o":"S","s":"S","p":"S"},{"n":"Genesis G80 2018-19","mk":"Genesis","pk":"All","o":"S","s":"S","p":"A","disp":1},{"n":"Genesis G90 2017-20","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV60 (Advanced Trim) 2023","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV60 (Performance Trim) 2022-23","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV70 (2.5T Trim, without HDA II) 2022-24","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV70 (3.5T Sport Prestige Trim, with HDA II & LFA2) 2026","mk":"Genesis","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"Genesis GV70 (3.5T Trim, without HDA II) 2022-23","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV70 Electrified (Australia Only) 2022","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV70 Electrified (with HDA II) 2023-24","mk":"Genesis","pk":"Highway Driving Assist II","o":"A","s":"A","p":"A"},{"n":"Genesis GV70 Electrified 2026","mk":"Genesis","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Genesis GV80 (3.5T Prestige Trim, with HDA II & LFA2) 2025","mk":"Genesis","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"Genesis GV80 2023","mk":"Genesis","pk":"All","o":"A","s":"A","p":"A"},{"n":"Genesis GV80 Coupe (with HDA II & LFA2) 2025","mk":"Genesis","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"GMC Acadia (ASCM Harness) 2018","mk":"GMC","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"S","po":1},{"n":"GMC Acadia (OBD-II Harness) 2018","mk":"GMC","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"N","po":1},{"n":"GMC Acadia 2018","mk":"GMC","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"X"},{"n":"GMC Sierra 1500 2020-21","mk":"GMC","pk":"Driver Alert Package II","o":"A","s":"A","p":"D"},{"n":"GMC Sierra 1500 No-ACC 2020-21","mk":"GMC","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"S","po":1},{"n":"GMC Yukon (CC)","mk":"GMC","pk":"Cruise control; configuration-specific installation","o":"X","s":"X","p":"N","po":1},{"n":"GMC Yukon 2019-20","mk":"GMC","pk":"Adaptive Cruise Control (ACC) & LKAS","o":"X","s":"X","p":"D","po":1},{"n":"Holden Astra (OBD-II Harness) 2017","mk":"Holden","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"N","po":1},{"n":"Honda Accord 2016-17","mk":"Honda","pk":"Honda Sensing","o":"X","s":"X","p":"N","po":1},{"n":"Honda Accord 2018-22","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Accord 2023-25","mk":"Honda","pk":"All","o":"S","s":"S","p":"S"},{"n":"Honda Accord Hybrid 2017","mk":"Honda","pk":"All","o":"X","s":"X","p":"N","po":1},{"n":"Honda Accord Hybrid 2018-22","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Accord Hybrid 2023-26","mk":"Honda","pk":"All","o":"S","s":"S","p":"S"},{"n":"Honda City (Brazil only) 2023-25","mk":"Honda","pk":"All","o":"A","c":1,"oa":"Honda City (Brazil only) 2023","s":"A","p":"A","pa":"Honda City (Brazil only) 2023"},{"n":"Honda Civic 1.6L Diesel Sedan 2019","mk":"Honda","pk":"Honda Sensing, matching firmware","o":"X","s":"X","p":"A","po":1},{"n":"Honda Civic 2016-18","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda Civic 2019-21","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Civic 2022-26","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Civic Hatchback 2017-18","mk":"Honda","pk":"Honda Sensing","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Civic Hatchback 2019-21","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Civic Hatchback 2022-26","mk":"Honda","pk":"All","o":"A","c":1,"oa":"Honda Civic Hatchback 2022-24","s":"A","p":"A"},{"n":"Honda Civic Hatchback Hybrid (Europe only) 2023","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Civic Hatchback Hybrid 2025-26","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Civic Hybrid 2025-26","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Clarity 2018-21","mk":"Honda","pk":"All","o":"M","s":"M","p":"N"},{"n":"Honda CR-V 2015-16","mk":"Honda","pk":"Touring Trim","o":"N","s":"N","p":"N"},{"n":"Honda CR-V 2015-16 (Europe)","mk":"Honda","pk":"Touring configuration, matching firmware","o":"X","s":"X","p":"N","po":1},{"n":"Honda CR-V 2015-16 (South Africa)","mk":"Honda","pk":"Touring configuration, matching firmware","o":"X","s":"X","p":"N","po":1},{"n":"Honda CR-V 2017-22","mk":"Honda","pk":"Honda Sensing","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda CR-V 2023-26","mk":"Honda","pk":"All","o":"S","s":"S","p":"S"},{"n":"Honda CR-V Hybrid 2017-22","mk":"Honda","pk":"Honda Sensing","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda CR-V Hybrid 2023-27","mk":"Honda","pk":"All","o":"S","oa":"Honda CR-V Hybrid 2023-26","s":"S","p":"S"},{"n":"Honda e 2020","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda e Advance 2020","mk":"Honda","pk":"Advance trim, matching firmware","o":"X","s":"X","p":"A","po":1},{"n":"Honda Fit (Taiwan) 2021","mk":"Honda","pk":"All","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Honda Fit (Taiwan) 2024-25","mk":"Honda","pk":"All","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Honda Fit 2018-20","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda Freed 2020","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda HR-V 2019-22","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda HR-V 2023-27","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Insight 2019-22","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Inspire 2018","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda N-Box 2018","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Odyssey (Singapore) 2021","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda Odyssey (Taiwan) 2018-19","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda Odyssey 2018-20","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda Odyssey 2021-26","mk":"Honda","pk":"All","o":"A","c":1,"s":"A","p":"A"},{"n":"Honda Passport 2019-25","mk":"Honda","pk":"All","o":"N","s":"N","p":"N"},{"n":"Honda Passport 2026","mk":"Honda","pk":"All","o":"S","s":"S","p":"S"},{"n":"Honda Pilot 2016-22","mk":"Honda","pk":"Honda Sensing","o":"N","s":"N","p":"N"},{"n":"Honda Pilot 2023-25","mk":"Honda","pk":"All","o":"S","s":"S","p":"S"},{"n":"Honda Pilot 2026","mk":"Honda","pk":"All","o":"U","s":"S","p":"S"},{"n":"Honda Prelude 2026","mk":"Honda","pk":"All","o":"U","s":"A","c":1,"p":"A"},{"n":"Honda Ridgeline 2017-26","mk":"Honda","pk":"Honda Sensing","o":"N","oa":"Honda Ridgeline 2017-25","s":"N","p":"N"},{"n":"Hyundai Azera 2022","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Azera Hybrid (with HDA II & LFA2) 2025","mk":"Hyundai","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"Hyundai Azera Hybrid 2019","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Azera Hybrid 2020","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Bayon Non-SCC 2021","mk":"Hyundai","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Hyundai Custin 2023","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Elantra 2017-18","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Elantra 2019","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Elantra 2021-23","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Elantra 2024-25","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Hyundai Elantra GT 2017-20","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Elantra Hybrid 2021-23","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Elantra Hybrid 2024-26","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Hyundai Elantra Hybrid Non-SCC 2022","mk":"Hyundai","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Hyundai Elantra Non-SCC 2022","mk":"Hyundai","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"L","p":"S"},{"n":"Hyundai Genesis 2015-16","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai i30 2017-19","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai i30 2026","mk":"Hyundai","pk":"Development builds with matching firmware and camera SCC configuration","o":"X","s":"X","p":"D","po":1,"ch":"testing-development"},{"n":"Hyundai i30 Hybrid 2024","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Hyundai Ioniq 5 (Southeast Asia and Europe only) 2022-24","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Ioniq 5 (with HDA II) 2022-24","mk":"Hyundai","pk":"Highway Driving Assist II","o":"A","s":"A","p":"A"},{"n":"Hyundai Ioniq 5 (without HDA II) 2022-24","mk":"Hyundai","pk":"Highway Driving Assist","o":"A","s":"A","p":"A"},{"n":"Hyundai Ioniq 5 N (with HDA II) 2024-25","mk":"Hyundai","pk":"Highway Driving Assist II","o":"X","s":"A","p":"A","pa":"Hyundai Ioniq 5 N (with HDA II) 2024"},{"n":"Hyundai Ioniq 5 PE (with HDA II & LFA2) 2025-27","mk":"Hyundai","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"D","po":1},{"n":"Hyundai Ioniq 6 (with HDA II) 2023-24","mk":"Hyundai","pk":"Highway Driving Assist II","o":"S","s":"S","p":"S"},{"n":"Hyundai Ioniq 6 (without HDA II) 2023-24","mk":"Hyundai","pk":"Highway Driving Assist","o":"S","s":"S","p":"S"},{"n":"Hyundai Ioniq 9 (with HDA II & LFA2) 2025-26","mk":"Hyundai","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"Hyundai Ioniq Electric 2019","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Ioniq Electric 2020","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Ioniq Hybrid 2017-19","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Ioniq Hybrid 2020-22","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Ioniq Plug-in Hybrid 2019","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Ioniq Plug-in Hybrid 2020-22","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Kona (without HDA II) 2024-25","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"A"},{"n":"Hyundai Kona 2020","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Kona 2022-23","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"D","s":"A","p":"D"},{"n":"Hyundai Kona Electric (with HDA II, Korea only) 2023","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Kona Electric 2018-21","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Kona Electric 2022-23","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Kona Electric Non-SCC 2019","mk":"Hyundai","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"L","p":"S"},{"n":"Hyundai Kona Electric SE 2023","mk":"Hyundai","pk":"Non-SCC","o":"X","s":"X","p":"D","po":1,"ch":"testing"},{"n":"Hyundai Kona Hybrid (without HDA II) 2024-26","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"A","pa":"Hyundai Kona Hybrid (without HDA II) 2024"},{"n":"Hyundai Kona Hybrid 2020","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Kona Non-SCC 2019","mk":"Hyundai","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"L","p":"S"},{"n":"Hyundai Nexo 2021","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Palisade (with HDA II) 2023-25","mk":"Hyundai","pk":"Highway Driving Assist II","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Hyundai Palisade (without HDA II) 2023-25","mk":"Hyundai","pk":"Highway Driving Assist","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Hyundai Palisade 2020-22","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Santa Cruz (without HDA II) 2025","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Hyundai Santa Cruz 2022-24","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Santa Fe 2019-20","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Santa Fe 2021-23","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Santa Fe Hybrid (with HDA II & LFA2) 2024-25","mk":"Hyundai","pk":"Highway Driving Assist II & Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"Hyundai Santa Fe Hybrid (without HDA II, LFA2) 2025-26","mk":"Hyundai","pk":"Lane Follow Assist 2","o":"X","s":"X","p":"S","po":1},{"n":"Hyundai Santa Fe Hybrid 2022-23","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Santa Fe Plug-in Hybrid 2022-23","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Sonata (without HDA II) 2024-26","mk":"Hyundai","pk":"All","o":"X","s":"A","p":"A","pa":"Hyundai Sonata (without HDA II) 2024-25"},{"n":"Hyundai Sonata 2018-19","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Sonata 2020-23","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Sonata Hybrid (without HDA II) 2024-26","mk":"Hyundai","pk":"All","o":"X","s":"A","p":"A","pa":"Hyundai Sonata Hybrid (without HDA II) 2024-25"},{"n":"Hyundai Sonata Hybrid 2020-23","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Staria 2023","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Tucson (without HDA II) 2025-26","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"A"},{"n":"Hyundai Tucson 2021","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Tucson 2022","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Tucson 2023-24","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Tucson Diesel 2019","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Hyundai Tucson Hybrid (without HDA II) 2025-26","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"A"},{"n":"Hyundai Tucson Hybrid 2022-24","mk":"Hyundai","pk":"All","o":"A","s":"A","p":"A"},{"n":"Hyundai Tucson Plug-in Hybrid (without HDA II) 2025","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Hyundai Tucson Plug-in Hybrid 2023-24","mk":"Hyundai","pk":"All","o":"A","oa":"Hyundai Tucson Plug-in Hybrid 2024","s":"A","p":"A","pa":"Hyundai Tucson Plug-in Hybrid 2024"},{"n":"Hyundai Veloster 2019-20","mk":"Hyundai","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Hyundai Venue Non-SCC 2021","mk":"Hyundai","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"L","p":"X"},{"n":"Jeep Cherokee 2019-23","mk":"Jeep","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"X","p":"D","po":1},{"n":"Jeep Grand Cherokee 2016-18","mk":"Jeep","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Jeep Grand Cherokee 2019-21","mk":"Jeep","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Kia Carnival (China only) 2023","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Carnival (with HDA II) 2025","mk":"Kia","pk":"Highway Driving Assist II","o":"X","s":"X","p":"A","po":1},{"n":"Kia Carnival (with HDA II) 2027","mk":"Kia","pk":"Highway Driving Assist II","o":"X","s":"X","p":"A","po":1,"ch":"testing"},{"n":"Kia Carnival (without HDA II) 2025-26","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"X"},{"n":"Kia Carnival 2022-24","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Carnival 2025","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Kia Carnival Hybrid (with HDA II) 2025-26","mk":"Kia","pk":"Highway Driving Assist II","o":"X","s":"A","p":"A"},{"n":"Kia Carnival Hybrid 2025","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Kia Carnival Hybrid 2026","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Kia Ceed 2019-21","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Kia Ceed Plug-in Hybrid 2021","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"U","s":"S","p":"S"},{"n":"Kia Ceed Plug-in Hybrid Non-SCC 2022","mk":"Kia","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"L","p":"S"},{"n":"Kia EV6 (Southeast Asia only) 2022-24","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia EV6 (with HDA I) 2025","mk":"Kia","pk":"Highway Driving Assist I","o":"X","s":"X","p":"S","po":1},{"n":"Kia EV6 (with HDA II) 2022-24","mk":"Kia","pk":"Highway Driving Assist II","o":"A","s":"A","p":"A"},{"n":"Kia EV6 (without HDA II) 2022-24","mk":"Kia","pk":"Highway Driving Assist","o":"A","s":"A","p":"A"},{"n":"Kia EV9 2025-26","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"D","po":1},{"n":"Kia Forte 2019-21","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Forte 2022-23","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Forte Non-SCC 2019","mk":"Kia","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"L","p":"S"},{"n":"Kia Forte Non-SCC 2021","mk":"Kia","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Kia K4 (with HDA II) 2025","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Kia K4 (without HDA II) 2025","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Kia K4 (without HDA II) 2025-26","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"X"},{"n":"Kia K4 (without HDA II) 2026","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1},{"n":"Kia K5 (without HDA II) 2025-26","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"A","pa":"Kia K5 (without HDA II) 2025"},{"n":"Kia K5 2021-24","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia K5 Hybrid 2020-22","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia K7 2017","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia K8 Hybrid (with HDA II) 2023","mk":"Kia","pk":"Highway Driving Assist II","o":"A","s":"A","p":"A"},{"n":"Kia Niro EV (with HDA II) 2024-25","mk":"Kia","pk":"Highway Driving Assist II","o":"A","s":"A","p":"A"},{"n":"Kia Niro EV (without HDA II) 2023-25","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Niro EV 2019","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Niro EV 2020","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Niro EV 2021","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Niro EV 2022","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Niro Hybrid 2018","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Kia Niro Hybrid 2021","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Niro Hybrid 2022","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Niro Hybrid 2023-24","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Niro Plug-in Hybrid 2018-19","mk":"Kia","pk":"All","o":"S","s":"S","p":"S"},{"n":"Kia Niro Plug-in Hybrid 2020","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Kia Niro Plug-in Hybrid 2021","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Niro Plug-in Hybrid 2022","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Niro Plus EV 2024","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"X"},{"n":"Kia Optima 2017","mk":"Kia","pk":"Advanced Smart Cruise Control","o":"S","s":"S","p":"S"},{"n":"Kia Optima 2019-20","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Kia Optima Hybrid 2017","mk":"Kia","pk":"Advanced Smart Cruise Control","o":"X","s":"X","p":"D","po":1},{"n":"Kia Optima Hybrid 2019","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Kia Ray EV 2025","mk":"Kia","pk":"Non-SCC with comma pedal (6-byte sensor) and 8-byte LFA; other variants dashcam only","o":"X","s":"X","p":"D","po":1},{"n":"Kia Seltos 2021","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Seltos Non-SCC 2023-24","mk":"Kia","pk":"No Smart Cruise Control (Non-SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Kia Sorento (without HDA II) 2024-25","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"A"},{"n":"Kia Sorento (without HDA II, Middle East only) 2024","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"A","p":"X"},{"n":"Kia Sorento 2018","mk":"Kia","pk":"Advanced Smart Cruise Control & LKAS","o":"S","s":"S","p":"S"},{"n":"Kia Sorento 2019","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"S","s":"S","p":"S"},{"n":"Kia Sorento 2021-23","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Sorento Hybrid 2021-23","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Sorento Hybrid 2026","mk":"Kia","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Kia Sorento Plug-in Hybrid 2022-23","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Sportage (without HDA II) 2026","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Kia Sportage 2023-24","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Sportage Hybrid 2023","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Sportage Hybrid 2026","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"S","po":1},{"n":"Kia Sportage Plug-in Hybrid 2023","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"U","s":"A","p":"A"},{"n":"Kia Stinger 2018-20","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"A","s":"A","p":"A"},{"n":"Kia Stinger 2022-23","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia Telluride (with HDA II) 2023-24","mk":"Kia","pk":"Highway Driving Assist II","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Kia Telluride (without HDA II) 2023-25","mk":"Kia","pk":"Highway Driving Assist","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Kia Telluride 2020-22","mk":"Kia","pk":"All","o":"A","s":"A","p":"A"},{"n":"Kia XCeed Plug-in Hybrid 2021","mk":"Kia","pk":"Smart Cruise Control (SCC)","o":"X","s":"X","p":"A","po":1,"disp":1},{"n":"Leapmotor B10 2025","mk":"Leapmotor","pk":"Adaptive Cruise Control (ACC) & Lane Centering Control (LCC)","o":"X","s":"X","p":"A","po":1,"ch":"testing"},{"n":"Lexus CT Hybrid 2017-18","mk":"Lexus","pk":"Lexus Safety System+","o":"S","s":"S","p":"S"},{"n":"Lexus ES 2017-18","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus ES 2019-25","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus ES Hybrid 2017-18","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus ES Hybrid 2019-25","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus GS F 2016","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus IS 2017-19","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus IS 2022-24","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus LC 2024-25","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus LS 2018","mk":"Lexus","pk":"All except Lexus Safety System+ A","o":"S","s":"S","p":"S"},{"n":"Lexus NX 2018-19","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus NX 2020-21","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus NX Hybrid 2018-19","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus NX Hybrid 2020-21","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus RC 2018-20","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus RC 2023","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus RX 2016","mk":"Lexus","pk":"Lexus Safety System+","o":"S","s":"S","p":"S"},{"n":"Lexus RX 2017-19","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus RX 2020-22","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus RX Hybrid 2016","mk":"Lexus","pk":"Lexus Safety System+","o":"S","s":"S","p":"S"},{"n":"Lexus RX Hybrid 2017-19","mk":"Lexus","pk":"All","o":"S","s":"S","p":"S"},{"n":"Lexus RX Hybrid 2020-22","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lexus UX Hybrid 2019-24","mk":"Lexus","pk":"All","o":"N","s":"N","p":"N"},{"n":"Lincoln Aviator 2020-24","mk":"Lincoln","pk":"Co-Pilot360 Plus","o":"N","s":"N","p":"A"},{"n":"Lincoln Aviator Plug-in Hybrid 2020-24","mk":"Lincoln","pk":"Co-Pilot360 Plus","o":"N","s":"N","p":"A"},{"n":"MAN eTGE 2020-24","mk":"MAN","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"MAN TGE 2017-24","mk":"MAN","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Mazda 3 2017-18","mk":"Mazda","pk":"All","o":"X","s":"X","p":"D","po":1},{"n":"Mazda 6 2017-20","mk":"Mazda","pk":"All","o":"X","s":"X","p":"D","po":1},{"n":"Mazda CX-5 2017-21","mk":"Mazda","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Mazda CX-5 2022-25","mk":"Mazda","pk":"All","o":"S","s":"S","p":"S"},{"n":"Mazda CX-9 2016-20","mk":"Mazda","pk":"All","o":"X","s":"X","p":"D","po":1},{"n":"Mazda CX-9 2021-23","mk":"Mazda","pk":"All","o":"S","s":"S","p":"S"},{"n":"MG 5 EV 2021","mk":"MG","pk":"All","o":"X","s":"X","p":"D","po":1},{"n":"Nissan Altima 2019-24","mk":"Nissan","pk":"ProPILOT Assist","o":"S","s":"S","p":"S"},{"n":"Nissan Leaf 2018-23","mk":"Nissan","pk":"ProPILOT Assist","o":"S","s":"S","p":"S"},{"n":"Nissan Leaf 2018-25 (Instrument cluster)","mk":"Nissan","pk":"ADAS ECU behind instrument cluster, matching firmware","o":"X","s":"X","p":"S","po":1},{"n":"Nissan Leaf IC 2018-23","mk":"Nissan","pk":"ProPILOT Assist","o":"X","s":"S","p":"X"},{"n":"Nissan Rogue 2018-20","mk":"Nissan","pk":"ProPILOT Assist","o":"S","s":"S","p":"S"},{"n":"Nissan X-Trail 2017","mk":"Nissan","pk":"ProPILOT Assist","o":"S","s":"S","p":"S"},{"n":"Peugeot 208 2019-25","mk":"Peugeot","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"D","po":1},{"n":"Polestar 2 2020-25","mk":"Polestar","pk":"Pilot Assist & Adaptive Cruise Control","o":"X","s":"X","p":"S","po":1},{"n":"Porsche Macan 2017-24","mk":"Porsche","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Ram 1500 2019-24","mk":"Ram","pk":"Adaptive Cruise Control (ACC)","o":"S","s":"S","p":"S"},{"n":"Ram 2500 2020-24","mk":"Ram","pk":"Adaptive Cruise Control (ACC)","o":"D","s":"S","p":"D"},{"n":"Ram 3500 2019-24","mk":"Ram","pk":"Adaptive Cruise Control (ACC)","o":"X","s":"S","p":"D","pa":"Ram 3500 2019-22"},{"n":"Rivian R1S 2022-24","mk":"Rivian","pk":"All","o":"N","s":"A","p":"A"},{"n":"Rivian R1S 2025","mk":"Rivian","pk":"All","o":"X","s":"A","p":"X"},{"n":"Rivian R1T 2022-24","mk":"Rivian","pk":"All","o":"N","s":"A","p":"A"},{"n":"Rivian R1T 2025","mk":"Rivian","pk":"All","o":"X","s":"A","p":"X"},{"n":"SEAT Alhambra 2018-20","mk":"SEAT","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"SEAT Ateca 2016-23","mk":"SEAT","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"SEAT Leon 2014-20","mk":"SEAT","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Subaru Ascent 2019-21","mk":"Subaru","pk":"All","o":"S","s":"S","p":"S"},{"n":"Subaru Ascent 2023","mk":"Subaru","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Subaru Crosstrek 2018-19","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"S","s":"S","p":"S"},{"n":"Subaru Crosstrek 2020-23","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"S","s":"S","p":"S"},{"n":"Subaru Crosstrek 2025","mk":"Subaru","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Subaru Crosstrek Hybrid 2020","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"X","s":"X","p":"D","po":1},{"n":"Subaru Forester 2017-18","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"D","s":"S","p":"D"},{"n":"Subaru Forester 2019-21","mk":"Subaru","pk":"All","o":"S","s":"S","p":"S"},{"n":"Subaru Forester 2022-24","mk":"Subaru","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Subaru Forester Hybrid 2020","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"X","s":"X","p":"D","po":1},{"n":"Subaru Impreza 2017-19","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"S","s":"S","p":"S"},{"n":"Subaru Impreza 2020-22","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"S","s":"S","p":"S"},{"n":"Subaru Impreza 2025","mk":"Subaru","pk":"RS","o":"X","s":"X","p":"S","po":1},{"n":"Subaru Legacy 2015-18","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"D","s":"S","p":"D"},{"n":"Subaru Legacy 2020-22","mk":"Subaru","pk":"All","o":"S","s":"S","p":"S"},{"n":"Subaru Legacy 2025","mk":"Subaru","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Subaru Outback 2015-17","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"D","s":"S","p":"S"},{"n":"Subaru Outback 2018-19","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"D","s":"S","p":"D"},{"n":"Subaru Outback 2020-22","mk":"Subaru","pk":"All","o":"S","s":"S","p":"S"},{"n":"Subaru Outback 2023","mk":"Subaru","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Subaru XV 2018-19","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"S","s":"S","p":"S"},{"n":"Subaru XV 2020-21","mk":"Subaru","pk":"EyeSight Driver Assistance","o":"S","s":"S","p":"S"},{"n":"Tesla Model 3 (with HW2.5) 2019","mk":"Tesla","pk":"All","o":"U","s":"A","p":"A"},{"n":"Tesla Model 3 (with HW3) 2019-23","mk":"Tesla","pk":"All","o":"A","s":"A","p":"A"},{"n":"Tesla Model 3 (with HW4) 2024-25","mk":"Tesla","pk":"All","o":"A","s":"A","p":"A"},{"n":"Tesla Model S (Pre-AP) 2012-14","mk":"Tesla","pk":"All","o":"X","s":"X","p":"S","po":1},{"n":"Tesla Model S (with HW1) 2014-16","mk":"Tesla","pk":"All","o":"X","s":"X","p":"A","po":1},{"n":"Tesla Model X (with HW4) 2024","mk":"Tesla","pk":"All","o":"D","s":"D","p":"D"},{"n":"Tesla Model Y (with HW3) 2020-24","mk":"Tesla","pk":"All","o":"A","s":"A","p":"A"},{"n":"Tesla Model Y (with HW4) 2023-25","mk":"Tesla","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota Alphard 2019-20","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Alphard Hybrid 2021","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Avalon 2016","mk":"Toyota","pk":"Toyota Safety Sense P","o":"S","s":"S","p":"S"},{"n":"Toyota Avalon 2017-18","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Avalon 2019-21","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Avalon 2022","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Avalon Hybrid 2019-21","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Avalon Hybrid 2022","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota C-HR 2017-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota C-HR 2021","mk":"Toyota","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota C-HR Hybrid 2017-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota C-HR Hybrid 2021-22","mk":"Toyota","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota Camry 2018-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Camry 2021-24","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Camry Hybrid 2018-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Camry Hybrid 2021-24","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Corolla 2017-19","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Corolla 2020-22","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Corolla Cross (Non-US only) 2020-23","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Corolla Cross Hybrid (Non-US only) 2020-22","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Corolla Hatchback 2019-22","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Corolla Hybrid (South America only) 2020-23","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Corolla Hybrid 2020-22","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Highlander 2017-19","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Highlander 2020-23","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Highlander Hybrid 2017-19","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Highlander Hybrid 2020-23","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Matrix Retrofit 2005","mk":"Toyota","pk":"Custom retrofit; stock longitudinal","o":"X","s":"X","p":"S","po":1},{"n":"Toyota Mirai 2021","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Prius 2016","mk":"Toyota","pk":"Toyota Safety Sense P","o":"S","s":"S","p":"S"},{"n":"Toyota Prius 2016-20","mk":"Toyota","pk":"TSS2 EPS retrofit; smartDSU required for openpilot longitudinal","o":"X","s":"X","p":"S","po":1},{"n":"Toyota Prius 2017-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Prius 2021-22","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Prius Prime 2017-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Prius Prime 2021-22","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota Prius v 2017","mk":"Toyota","pk":"Toyota Safety Sense P","o":"S","s":"S","p":"S"},{"n":"Toyota RAV4 2016","mk":"Toyota","pk":"Toyota Safety Sense P","o":"S","s":"S","p":"S"},{"n":"Toyota RAV4 2017-18","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota RAV4 2019-21","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota RAV4 2022","mk":"Toyota","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota RAV4 2023-25","mk":"Toyota","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota RAV4 Hybrid 2016","mk":"Toyota","pk":"Toyota Safety Sense P","o":"S","s":"S","p":"S"},{"n":"Toyota RAV4 Hybrid 2017-18","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota RAV4 Hybrid 2019-21","mk":"Toyota","pk":"All","o":"N","s":"N","p":"N"},{"n":"Toyota RAV4 Hybrid 2022","mk":"Toyota","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota RAV4 Hybrid 2023-25","mk":"Toyota","pk":"All","o":"A","s":"A","p":"A"},{"n":"Toyota RAV4 Prime 2021-23","mk":"Toyota","pk":"All","o":"C","s":"C","p":"N"},{"n":"Toyota Sienna 2018-20","mk":"Toyota","pk":"All","o":"S","s":"S","p":"S"},{"n":"Toyota Sienna 2021-26","mk":"Toyota","pk":"All","o":"C","s":"C","p":"N","pa":"Toyota Sienna 2021-25"},{"n":"Toyota Yaris (Non-US only) 2020, 2023","mk":"Toyota","pk":"All","o":"C","s":"C","p":"A"},{"n":"Volkswagen Arteon 2018-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Arteon eHybrid 2020-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Arteon R 2020-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Arteon Shooting Brake 2020-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Atlas 2018-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Atlas Cross Sport 2020-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Caddy 2019","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Volkswagen Caddy Maxi 2019","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Volkswagen California 2021-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Caravelle 2020","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen CC 2018-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Crafter 2017-24","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen e-Crafter 2018-24","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen e-Golf 2014-20","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf 2015-20","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf Alltrack 2015-19","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf GTD 2015-20","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf GTE 2015-20","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf GTI 2015-21","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf R 2015-19","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Golf SportsVan 2015-20","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Grand California 2019-24","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen ID.3 2020-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"N","po":1,"meb":1},{"n":"Volkswagen ID.3 2024-25","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"N","po":1,"meb":1},{"n":"Volkswagen ID.4 2021-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"N","g":1,"s":"N","p":"N","meb":1},{"n":"Volkswagen ID.4 2024-25","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"N","g":1,"s":"N","p":"N","meb":1},{"n":"Volkswagen Jetta 2015-18","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Volkswagen Jetta 2019-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Jetta GLI 2021-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Passat 2015-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Passat Alltrack 2015-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Passat GTE 2015-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Passat NMS 2017-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Volkswagen Polo 2018-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Polo GTI 2018-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Sharan 2018-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"D","s":"D","p":"D"},{"n":"Volkswagen T-Cross 2021","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen T-Roc 2018-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Taos 2022-24","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Teramont 2018-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Teramont Cross Sport 2021-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Teramont X 2021-22","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Tiguan 2018-24","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Tiguan eHybrid 2021-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volkswagen Touran 2016-23","mk":"Volkswagen","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Volvo S60 Recharge 2024","mk":"Volvo","pk":"Pilot Assist & Adaptive Cruise Control","o":"X","s":"X","p":"S","po":1},{"n":"Volvo V40 2013-19","mk":"Volvo","pk":"Pilot Assist & Adaptive Cruise Control","o":"X","s":"X","p":"S","po":1},{"n":"Volvo V60 2010-18","mk":"Volvo","pk":"Pilot Assist & Adaptive Cruise Control","o":"X","s":"X","p":"A","po":1},{"n":"Volvo XC40 Recharge 2021-23","mk":"Volvo","pk":"Pilot Assist & Adaptive Cruise Control","o":"X","s":"X","p":"S","po":1},{"n":"Škoda Enyaq 2021-23","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"N","po":1,"meb":1},{"n":"Škoda Enyaq 2024-25","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"X","s":"X","p":"N","po":1,"meb":1},{"n":"Škoda Fabia 2022-23","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Kamiq 2021-23","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Karoq 2019-23","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Kodiaq 2017-23","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Octavia 2015-19","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Octavia RS 2016","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Octavia Scout 2017-19","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Scala 2020-23","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"},{"n":"Škoda Superb 2015-22","mk":"Škoda","pk":"Adaptive Cruise Control (ACC) & Lane Assist","o":"A","g":1,"s":"A","p":"A"}];
+  const ASSETS = {"logo_s": "data:image/png;base64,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", "logo_p": "data:image/png;base64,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", "hud_stock": "assets/hud-stock.png", "hud_alpha": "assets/hud-alpha.png", "st_hud_stock": "assets/starpilot-hud-stock.png", "st_hud_alpha": "assets/starpilot-hud-alpha.png"};
+  const MEDIA = {};
+  const mediaUrl = name => MEDIA[name] || 'clips/' + name;
+  const hasMedia = name => Object.keys(MEDIA).length === 0 || Boolean(MEDIA[name]);
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const SW = {
+    o: {
+      name: 'openpilot',
+      logo: '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.6964 40C16.6964 39.2596 16.6385 38.6393 16.7236 38.0415C16.7599 37.7865 17.0575 37.5135 17.3001 37.3595C18.4832 36.6087 19.7684 36.0092 20.8699 35.1481C24.4378 32.3587 26.5526 28.6866 26.6682 23.9166C26.7009 22.5622 26.203 22.2238 25.0654 22.7514C21.7817 24.2746 18.2505 23.3815 16.3659 20.5509C14.3107 17.4636 14.6001 13.3531 17.0626 10.6562C20.2079 7.21156 25.3833 7.10849 28.9522 10.3982C31.09 12.3688 32.1058 14.9132 32.3591 17.8074C33.2084 27.5032 28.3453 35.495 19.4941 39.0057C18.6181 39.353 17.7198 39.6382 16.6964 40Z" fill="currentColor"/></svg>'
+    },
+    s: {
+      name: 'sunnypilot',
+      logo: '<img src="' + (ASSETS.logo_s || '') + '" alt="">'
+    },
+    p: {
+      name: 'StarPilot',
+      logo: '<img src="' + (ASSETS.logo_p || '') + '" alt="">'
+    }
+  };
+
+  const BRANCHES = {
+    o: ['release', 'nightly', 'nightly-dev', 'Chestnut', 'unknown'],
+    s: ['release-mici', 'staging', 'dev', 'master', 'unknown'],
+    p: ['Stable', 'Testing', 'unknown']
+  };
+
+  const URL_DEV = 'commaai/nightly-dev';
+  const URL_CHESTNUT = 'commaai/nightly-chestnut-dev';
+  const URL_SUNNY = 'install.sunnypilot.ai/release-mici';
+
+  const SVG = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="7" x2="12" y2="13"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>'
+  };
+
+  // ---------- Smart Car Search & Natural Sorting ----------
+  const ALIAS = { vw: 'volkswagen', chevy: 'chevrolet', merc: 'mercedes', mb: 'mercedes', benz: 'mercedes' };
+  const TRIM_WORDS = new Set([
+    'limited', 'touring', 'platinum', 'premium', 'prestige', 'ultimate', 'signature', 'calligraphy',
+    'sel', 'se', 'le', 'xle', 'xse', 'ex', 'exl', 'lx', 'sx', 'sxt', 'gt', 'gts', 'rt', 'sr', 'sv', 'sl',
+    'lariat', 'xlt', 'xl', 'king', 'ranch', 'denali', 'lt', 'ltz', 'rs', 'ss', 'z71', 'trd', 'sport',
+    'luxury', 'base', 'plus', 'pro', 'max', 'awd', 'fwd', 'rwd', '4wd', '4matic', 'quattro', 'xdrive', 'sh-awd'
+  ]);
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tight = s => s.replace(/[^a-z0-9]/g, '');
+  const extractYears = n => [...n.matchAll(/((?:19|20)\d\d)(?:-(\d{2,4}))?/g)]
+    .map(m => [+m[1], m[2] ? +(m[2].length === 2 ? m[1].slice(0, 2) + m[2] : m[2]) : +m[1]]);
+
+  function parseSortKey(c) {
+    const yrs = extractYears(c.n);
+    const endYr = yrs.length ? Math.max(...yrs.map(r => r[1])) : 0;
+    const startYr = yrs.length ? Math.max(...yrs.map(r => r[0])) : 0;
+    const base = norm(c.n)
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\b(?:19|20)\d\d(?:-\d{2,4})?\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const variant = (c.n.match(/\(([^)]*)\)/) || ['', ''])[1].toLowerCase();
+    return { base, endYr, startYr, variant, yrs };
+  }
+
+  // Precompute normalized search & sort fields once
+  const CAR_INDEX = CARS.map(c => {
+    const sk = parseSortKey(c);
+    const hay = norm(c.n + ' ' + (c.pk || ''));
+    return { c, hay, ht: tight(hay), ...sk };
+  }).sort((a, b) =>
+    a.base.localeCompare(b.base) ||
+    b.endYr - a.endYr ||
+    b.startYr - a.startYr ||
+    a.variant.localeCompare(b.variant)
+  );
+
+  function inList(c) { return sw === 'p' ? c.p !== 'X' : !c.po; }
+
+  function matchToken(item, tok) {
+    if (/^(19|20)\d\d$/.test(tok) && item.yrs.length) {
+      return item.yrs.some(r => +tok >= r[0] && +tok <= r[1]);
+    }
+    const tk = tight(tok);
+    return item.hay.includes(tok) || (tk !== '' && item.ht.includes(tk));
+  }
+
+  function searchCars(text) {
+    const raw = norm(text).split(/\s+/).filter(Boolean).map(t => ALIAS[t] || t);
+    if (!raw.length) return { items: [], droppedTrims: [] };
+    const pool = CAR_INDEX.filter(x => inList(x.c));
+    let exact = pool.filter(x => raw.every(t => matchToken(x, t)));
+    let droppedTrims = [];
+
+    // Trim-word tolerance (e.g. "2023 sonata hybrid limited" -> matches "Hyundai Sonata Hybrid 2020-23")
+    if (!exact.length && raw.length >= 2) {
+      const core = raw.filter(t => !TRIM_WORDS.has(tight(t)));
+      if (core.length && core.length < raw.length) {
+        exact = pool.filter(x => core.every(t => matchToken(x, t)));
+        if (exact.length) droppedTrims = raw.filter(t => TRIM_WORDS.has(tight(t)));
+      }
+    }
+
+    // Score prefix / base-model matches higher while preserving model -> newest year ordering
+    const qClean = raw.filter(t => !/^(19|20)\d\d$/.test(t)).join(' ');
+    exact.sort((a, b) => {
+      const aPre = qClean && a.base.startsWith(qClean) ? 0 : 1;
+      const bPre = qClean && b.base.startsWith(qClean) ? 0 : 1;
+      if (aPre !== bPre) return aPre - bPre;
+      return a.base.localeCompare(b.base) || b.endYr - a.endYr || b.startYr - a.startYr || a.variant.localeCompare(b.variant);
+    });
+
+    return { items: exact.map(x => x.c), droppedTrims };
+  }
+
+  // ---------- App State ----------
+  let sw = '';
+  let pickSw = '';
+  let branch = '';
+  let car = null;
+  let pickCar = '';
+  let q = '';
+  let hits = [];
+  let droppedTrims = [];
+  let act = -1;
+  let cur = 'start';
+  let path = [];
+  let flags = { reinstalled: false, enabledAlpha: false, enabledExp: false, usedForcedOffroad: false };
+  let activeSims = [];
+
+  const chestnut = () => branch === 'Chestnut';
+  const devName = () => chestnut() ? 'nightly-chestnut-dev' : 'nightly-dev';
+  const devUrl = () => chestnut() ? URL_CHESTNUT : URL_DEV;
+  const onDev = () => branch === 'nightly-dev';
+  const st = () => car ? car[sw] : 'X';
+  const toyota = () => car && (car.mk === 'Toyota' || car.mk === 'Lexus');
+  const testingOnly = c => sw === 'p' && branch === 'Stable' && c.ch;
+  const sunnyNeedsExp = () => branch === 'release-mici';
+
+  function branchLabel(b, s) {
+    if (b === 'unknown') return s === 's' ? 'Other' : 'Other / Not sure';
+    if (b === 'Testing') return 'Testing (formerly Dom)';
+    return b;
+  }
+
+  function statusExplain(s, code) {
+    return ({
+      N: SW[s].name + ' controls speed on this car.',
+      A: 'Needs alpha longitudinal.',
+      S: 'Your car’s OEM cruise control always handles speed.',
+      D: 'Dashcam only — it records video and doesn’t drive this car.',
+      C: 'Not plug-and-play and doesn’t work with release builds.',
+      M: 'Community-maintained outside ' + SW[s].name + '.',
+      U: 'Newer than openpilot 1.0’s supported list.',
+      L: 'This version has no adaptive cruise, so ' + SW[s].name + ' can only steer.',
+      X: 'Not in ' + SW[s].name + '’s supported car list.'
+    })[code] || 'Not supported.';
+  }
+
+  function verdict(c) {
+    const code = c[sw], nm = SW[sw].name, toy = c.mk === 'Toyota' || c.mk === 'Lexus';
+    if (testingOnly(c)) return { t: 'no', l: 'Not on Stable', one: 'StarPilot lists this car for Testing only.' };
+    if (code === 'N' && sw === 's' && sunnyNeedsExp()) {
+      return { t: 'mid', l: 'Not by default', one: 'On <b>release-mici</b>, turn on <b>Experimental Mode</b> in Settings → Toggles.' };
+    }
+    if (code === 'N') {
+      return sw === 'p'
+        ? { t: 'ok', l: 'Yes, check two settings', one: 'StarPilot handles speed on this car. Next we’ll check <b>Enhanced Stops</b> and your <b>Driving Mode</b>.' }
+        : { t: 'ok', l: 'Yes', one: nm + ' already handles gas and brakes on this car' + (sw === 'o' ? ' on openpilot 1.0 or newer.' : '.') };
+    }
+    if (code === 'A') {
+      const riv = sw === 's' && c.mk === 'Rivian' && /2025/.test(c.n);
+      const after = sw === 'o' && onDev()
+        ? 'openpilot handles gas and brakes once you turn on <b>alpha longitudinal</b>.'
+        : sw === 'o'
+          ? 'openpilot handles gas and brakes once you switch to <b>' + devName() + '</b> and turn on <b>alpha longitudinal</b>.'
+          : sw === 's'
+            ? 'sunnypilot handles gas and brakes once you turn on <b>alpha longitudinal</b>' + (riv ? ' (requires the Longitudinal Harness Upgrade)' : '') + '.'
+            : 'StarPilot handles gas and brakes once you turn on <b>alpha longitudinal</b> and <b>Enhanced Stops</b>.';
+      return {
+        t: 'mid',
+        l: 'Not by default',
+        rows: [
+          ['By default', 'no', 'Your car’s OEM cruise control handles speed.'],
+          ['After setup', 'ok', after]
+        ]
+      };
+    }
+    if (code === 'S' && toy && sw !== 'o') {
+      return {
+        t: 'mid',
+        l: sw === 'p' ? 'Only with a Smart DSU or pedal' : 'Only with a Smart DSU',
+        one: nm + ' can control speed if ' + (sw === 'p' ? 'a <b>Smart DSU</b> or <b>comma pedal</b>' : 'a <b>Smart DSU</b>') + ' is installed. Otherwise your car’s OEM cruise control handles speed.'
+      };
+    }
+    if (code === 'S') return { t: 'no', l: 'No', one: 'Your car’s OEM cruise control handles speed, and it can’t see stop signs or red lights.' };
+    if (code === 'L') return { t: 'no', l: 'No', one: 'This version has no adaptive cruise, so ' + nm + ' can only steer.' };
+    if (code === 'D') return { t: 'no', l: 'No', one: nm + ' only records video on this car.' };
+    return { t: 'no', l: { C: 'Not plug-and-play', M: 'Community port', U: 'Not in 1.0' }[code] || 'Not supported', one: esc(statusExplain(sw, code)) };
+  }
+
+  function byStatus() {
+    if (sw === 'o') return ({ N: 'op_ver', A: 'op_risk', S: 'stock' })[st()] || 'unlisted';
+    if (sw === 's') {
+      if (st() === 'N') return sunnyNeedsExp() ? 'sp_expon' : branch === 'unknown' ? 'sp_exp_q' : 'sp_already';
+      return ({ A: 'sp_risk', S: 'stock', L: 'nolong' })[st()] || 'unlisted';
+    }
+    return ({ N: 'st_stops', A: 'st_risk', S: 'stock' })[st()] || 'unlisted';
+  }
+
+  function afterCar() {
+    if (testingOnly(car)) return 'testing_only';
+    const s = st();
+    if (car.g && !(sw === 'p' && car.meb) && (s === 'N' || s === 'A')) return 'harness';
+    if (sw === 's' && toyota() && s === 'S') return 'sdsu_sp';
+    if (sw === 's' && car.mk === 'Rivian' && /2025/.test(car.n) && s === 'A') return 'rivian';
+    if (sw === 'p' && toyota() && (s === 'S' || s === 'A')) return 'sdsu_st';
+    return byStatus();
+  }
+
+  const RISK_TITLE = 'Before you enable Alpha Longitudinal';
+  const cmbsWarn = () => car && car.c ? '<b>Honda / Acura CMBS:</b> On this vehicle, Alpha Longitudinal disables all CMBS features, including AEB and forward collision warning.' : '';
+
+  function urlCopyHtml(u) {
+    return '<div class="url-copy"><code>' + esc(u) + '</code><button type="button" class="copy-btn" data-copy="' + esc(u) + '">Copy address</button></div>';
+  }
+
+  // ---------- Flow Nodes ----------
+  const NODES = {
+    start: { crumb: 'Software' },
+    car: { crumb: 'Car' },
+
+    // Hardware gates
+    harness: {
+      crumb: 'Harness',
+      title: 'Are you using the J533 gateway harness?',
+      lede: 'This car only allows speed control through the <b>gateway harness</b> plugged in under the dashboard. The standard camera harness keeps your car’s OEM cruise control in charge.',
+      yes: () => (sw === 'p' && toyota() ? 'sdsu_st' : byStatus()),
+      no: 'camstock',
+      yesLabel: 'Yes, gateway harness',
+      noLabel: 'No, camera harness'
+    },
+    camstock: {
+      crumb: 'Result',
+      tone: 'stop',
+      title: 'Camera harness keeps OEM cruise',
+      lede: 'With the camera harness, your car’s OEM cruise control handles speed and won’t stop for red lights or stop signs. You’d need the J533 gateway harness to unlock speed control.'
+    },
+    sdsu_sp: {
+      crumb: 'Hardware',
+      title: 'Do you have a Smart DSU installed?',
+      lede: 'On sunnypilot, a Smart DSU unlocks alpha longitudinal on select Toyota and Lexus models.',
+      yes: 'sp_risk', no: 'stock',
+      yesLabel: 'Yes, I have one', noLabel: 'No'
+    },
+    sdsu_st: {
+      crumb: 'Hardware',
+      title: 'Do you have a Smart DSU or comma pedal?',
+      lede: 'StarPilot detects supported Smart DSU and pedal hardware automatically, with no alpha toggle needed.',
+      yes: 'st_stops', no: () => byStatus(),
+      yesLabel: 'Yes', noLabel: 'No'
+    },
+    rivian: {
+      crumb: 'Hardware',
+      title: 'Do you have the Longitudinal Harness Upgrade?',
+      lede: 'On a 2025 Rivian, sunnypilot only offers alpha longitudinal with this harness installed.',
+      yes: 'sp_risk', no: 'stock',
+      yesLabel: 'Yes', noLabel: 'No'
+    },
+
+    // openpilot native
+    op_ver: {
+      crumb: 'Version',
+      title: 'Are you on openpilot 1.0 or newer?',
+      lede: 'Check <b>Settings → Software</b> on your comma four.',
+      yes: 'op_already', no: 'op_update',
+      yesLabel: 'Yes, 1.0 or newer', noLabel: 'No, older version'
+    },
+    op_update: {
+      crumb: 'Update',
+      kicker: 'Update openpilot',
+      title: 'Update to openpilot 1.0',
+      lede: 'Your car is fully supported out of the box — updating is all you need.',
+      bullets: [
+        'Park safely and connect your comma four to Wi-Fi.',
+        'Open <span class="path-chip">Settings → Software</span>, download, and install the update.'
+      ],
+      doneBtn: 'It’s updated',
+      next: 'op_already'
+    },
+    op_already: {
+      crumb: 'Done',
+      tone: 'ok',
+      title: 'It’s already on',
+      lede: 'openpilot 1.0 has no separate toggle for this. On your car, it automatically slows for curves, stop signs, and red lights while treating your set speed as a maximum.',
+      tips: [
+        'Driving assistance must be engaged. Pressing the gas pedal overrides speed control.',
+        'It can still miss a stop sign or red light — <b>always stay ready to brake.</b>'
+      ]
+    },
+
+    // openpilot alpha
+    op_risk: {
+      crumb: 'Warning',
+      riskCard: true,
+      title: RISK_TITLE,
+      lede: () => onDev()
+        ? 'You’re already on <b>nightly-dev</b>. Next, we’ll turn on Alpha Longitudinal so openpilot handles gas and brakes.'
+        : 'Release builds hide this setting. Next, we’ll switch your comma four to <b>' + devName() + '</b> and turn on Alpha Longitudinal.',
+      warn: cmbsWarn,
+      yesLabel: 'I understand, show setup',
+      noLabel: 'Keep OEM cruise control',
+      yes: () => onDev() ? 'seen' : (branch === 'unknown' || chestnut()) ? 'op_branch' : 'op_step_uninstall',
+      no: 'stay'
+    },
+    op_branch: {
+      crumb: 'Branch',
+      title: () => 'Already running ' + devName() + '?',
+      lede: () => chestnut()
+        ? 'Check <b>Settings → Software</b>. Choose No if it says <b>nightly-chestnut</b>.'
+        : 'Check <b>Settings → Software</b>. Plain <b>nightly</b> hides the toggle — it has to be <b>nightly-dev</b>.',
+      yesLabel: 'Yes, already on it',
+      noLabel: 'No, help me install it',
+      yes: 'seen',
+      no: 'op_step_uninstall'
+    },
+    op_step_uninstall: {
+      crumb: 'Uninstall',
+      kicker: 'Step 1 of 4',
+      title: 'Uninstall release openpilot',
+      lede: 'Open <span class="path-chip">Settings → Software</span>, tap <b>uninstall openpilot</b>, and drag the minus sign left. Wait for your comma to reboot to the setup screen.',
+      preamble: '<b>Keep power steady while parked:</b> Turn the car off if you have <b>comma power</b> installed, or put your car in <b>accessory mode</b> (you can also unplug the comma while both are off and power it indoors via USB-C).',
+      sim: () => chestnut() ? '' : 'op_uninstall',
+      bullets: () => chestnut() ? [
+        'Open <span class="path-chip">Settings → Software</span>.',
+        'Tap <b>uninstall openpilot</b>, drag the minus sign left, and wait for it to reboot.'
+      ] : null,
+      doneBtn: 'It’s uninstalled & rebooted →',
+      next: 'op_step_install'
+    },
+    op_step_install: {
+      crumb: 'Install',
+      kicker: 'Step 2 of 4',
+      title: () => 'Install ' + devName(),
+      lede: 'Tap <b>start</b>, drag the lower <b>slide to install custom software</b> slider left, connect Wi-Fi, enter this address, and tap the green top-left arrow.',
+      sim: () => chestnut() ? '' : 'op_install',
+      url: devUrl,
+      bullets: () => chestnut() ? [
+        'Tap <b>start</b> and drag the lower <b>slide to install custom software</b> slider left.',
+        'Swipe through the warnings to <b>next</b>, connect Wi-Fi, and tap <b>choose software</b>.',
+        'Type the address above, tap the green arrow at the top left, and wait for installation to finish.'
+      ] : null,
+      doneBtn: 'It’s installed →',
+      next: () => { flags.reinstalled = true; return 'drive'; }
+    },
+    op_alpha: {
+      crumb: 'Alpha long',
+      kicker: () => flags.reinstalled ? 'Step 4 of 4' : 'Turn it on',
+      title: 'Turn on alpha longitudinal',
+      lede: 'Open <span class="path-chip">Settings → developer</span>, tap <b>alpha longitudinal</b>, swipe past the warnings, and slide left to confirm.',
+      preamble: () => flags.reinstalled ? '' : '<b>First, make sure your comma is Offroad:</b> Turn the car off with <b>comma power</b> installed, put your car in <b>accessory mode</b>, or power the comma indoors via USB-C.',
+      sim: 'op_alpha',
+      yesLabel: 'Alpha longitudinal is on',
+      noLabel: 'Can’t find it or it’s greyed out?',
+      yes: () => { flags.enabledAlpha = true; return 'op_done'; },
+      no: 'op_missing'
+    },
+    op_done: {
+      crumb: 'Done',
+      tone: 'ok',
+      confirmHud: true,
+      title: 'It’s now on!',
+      lede: 'Next time you engage on the road, look at the left icon bar on your comma four to confirm Alpha Longitudinal is active.',
+      tips: [
+        'Stop sign and red light detection can still miss stops — <b>always stay ready to brake.</b>',
+        'Your car’s automatic emergency braking (AEB) may now be off. Drive accordingly.',
+        'Switching back to <b>release</b> later turns alpha off and restores your car’s OEM cruise control.'
+      ]
+    },
+    op_missing: {
+      crumb: 'Troubleshoot',
+      tone: 'info',
+      title: 'Toggle missing or greyed out?',
+      lede: 'Check these three things on your comma four:',
+      tips: [
+        '<b>Greyed out?</b> Make sure your car is parked and Offroad (car off with comma power, accessory mode, or powered indoors via USB-C).',
+        '<b>Wrong branch?</b> Check <b>Settings → Software</b> — it must say <b>nightly-dev</b> (or <b>nightly-chestnut-dev</b>). Need to reinstall? <button type="button" class="inline-link" data-goto-node="op_step_uninstall">Go back to Step 1</button>.',
+        '<b>Car not detected yet?</b> Start the car once while parked with the comma connected, then check Developer settings again.'
+      ],
+      backBtn: 'Back to alpha step'
+    },
+
+    // sunnypilot
+    sp_risk: {
+      crumb: 'Warning',
+      riskCard: true,
+      title: RISK_TITLE,
+      lede: 'sunnypilot includes Alpha Longitudinal on every branch—no reinstall needed.',
+      warn: cmbsWarn,
+      yesLabel: 'I understand, show setup',
+      noLabel: 'Keep OEM cruise control',
+      yes: 'seen',
+      no: 'stay'
+    },
+    sp_offroad: {
+      crumb: 'Offroad',
+      kicker: 'Step 1',
+      title: 'Get your comma Offroad',
+      lede: 'If your comma stays on when you turn off the car, you’re already Offroad. If it shuts off with your car, stay parked with the car on and enable <b>Always Offroad</b>:',
+      sim: 'sp_offroad',
+      yesLabel: 'I turned on Always Offroad',
+      noLabel: 'Already Offroad — skip',
+      yes: () => { flags.usedForcedOffroad = true; return 'sp_alpha'; },
+      no: () => { flags.usedForcedOffroad = false; return 'sp_alpha'; }
+    },
+    sp_alpha: {
+      crumb: 'Alpha long',
+      kicker: 'Step 2',
+      title: 'Turn on alpha longitudinal',
+      lede: 'Open <b>Settings → developer</b>, tap <b>alpha longitudinal</b>, swipe past the warnings, and slide left.',
+      sim: 'sp_alpha',
+      yesLabel: 'Alpha longitudinal is on',
+      noLabel: 'Can’t find it or it’s greyed out?',
+      yes: () => {
+        flags.enabledAlpha = true;
+        if (sunnyNeedsExp()) return 'sp_expon';
+        if (branch === 'unknown') return 'sp_exp_q';
+        return flags.usedForcedOffroad ? 'sp_exit' : 'sp_done';
+      },
+      no: 'sp_missing'
+    },
+    sp_exp_q: {
+      crumb: 'Mode',
+      title: 'Do you see an Experimental Mode toggle?',
+      lede: 'Check <b>Settings → toggles</b>. Newer branches (staging, dev, master) don’t have a separate switch.',
+      yesLabel: 'Yes, I see it',
+      noLabel: 'No toggle there',
+      yes: 'sp_expon',
+      no: () => flags.enabledAlpha ? (flags.usedForcedOffroad ? 'sp_exit' : 'sp_done') : 'sp_already'
+    },
+    sp_expon: {
+      crumb: 'Experimental Mode',
+      kicker: () => flags.enabledAlpha ? 'Step 3' : 'One setting',
+      title: 'Turn on Experimental Mode',
+      lede: 'Open <b>Settings → toggles</b> and tap <b>experimental mode</b> until the light turns green.',
+      sim: 'sp_exp',
+      doneBtn: 'It’s on →',
+      next: () => {
+        flags.enabledExp = true;
+        return flags.usedForcedOffroad ? 'sp_exit' : 'sp_done';
+      }
+    },
+    sp_exit: {
+      crumb: 'Exit Offroad',
+      kicker: 'Last step',
+      title: 'Exit Always Offroad before driving',
+      lede: 'Open Settings, tap <b>exit always offroad</b>, and slide left so sunnypilot drives normally again.',
+      sim: 'sp_exit',
+      doneBtn: 'All set — finish →',
+      next: 'sp_done'
+    },
+    sp_already: {
+      crumb: 'Done',
+      tone: 'ok',
+      title: 'It’s already on',
+      lede: 'Your sunnypilot branch uses the driving model for speed control automatically — no separate Experimental Mode switch needed.',
+      tips: [
+        'Driving assistance must be engaged. Pressing the gas pedal overrides speed control.',
+        'Stops can still be missed — <b>always stay ready to brake.</b>'
+      ]
+    },
+    sp_done: {
+      crumb: 'Done',
+      tone: 'ok',
+      confirmHud: () => flags.enabledAlpha,
+      title: 'It’s now on!',
+      lede: () => flags.enabledAlpha
+        ? 'Next time you engage on the road, check the left icon bar on your comma four to confirm Alpha Longitudinal is active.'
+        : 'You’ve turned on Experimental Mode and speed control is ready.',
+      tips: [
+        'Stop sign and red light detection can still miss stops — <b>always stay ready to brake.</b>',
+        'Driving assistance must be engaged. Pressing the gas pedal overrides speed control.',
+        'If you turned on <b>Always Offroad</b>, make sure it’s turned back off before driving.'
+      ]
+    },
+    sp_missing: {
+      crumb: 'Troubleshoot',
+      tone: 'info',
+      title: 'Toggle missing or greyed out?',
+      lede: 'Here’s what usually fixes it:',
+      tips: [
+        '<b>Greyed out?</b> Make sure you’re parked and Offroad. <button type="button" class="inline-link" data-goto-node="sp_offroad">Go back to Step 1</button> to use the red <b>enable always offroad</b> button if your comma shuts off with the car.',
+        '<b>Car not detected yet?</b> Start the car once while parked with the comma connected so sunnypilot identifies it.',
+        '<b>Hyundai / Kia / Genesis:</b> Cars with ccNC + HDA II can’t use alpha longitudinal.'
+      ],
+      backBtn: 'Back to alpha step'
+    },
+
+    // StarPilot
+    testing_only: {
+      crumb: 'Result',
+      tone: 'info',
+      title: 'Only on StarPilot Testing',
+      lede: 'StarPilot lists this car on its <b>Testing</b> channel, not Stable. Switch to Testing if you want to set it up.'
+    },
+    st_risk: {
+      crumb: 'Warning',
+      riskCard: true,
+      title: RISK_TITLE,
+      lede: () => 'StarPilot includes Alpha Longitudinal on both Stable and Testing.' +
+        (car && car.disp ? ' (StarPilot’s table lists factory cruise, but the software offers the toggle—if it doesn’t appear on your car, it’s factory cruise only.)' : ''),
+      warn: cmbsWarn,
+      yesLabel: 'I understand, show setup',
+      noLabel: 'Keep OEM cruise control',
+      yes: 'seen',
+      no: 'stay'
+    },
+    st_offroad: {
+      crumb: 'Offroad',
+      kicker: 'Step 1 of 4',
+      title: 'Get your comma Offroad',
+      lede: 'If your comma stays on when you turn off the car, you’re already Offroad. If it shuts off with your car, stay parked with the car on and tap <b>Force Off-road</b>:',
+      sim: 'st_offroad',
+      yesLabel: 'I used Force Off-road',
+      noLabel: 'Already Offroad — skip',
+      yes: () => { flags.usedForcedOffroad = true; return 'st_alpha'; },
+      no: () => { flags.usedForcedOffroad = false; return 'st_alpha'; }
+    },
+    st_alpha: {
+      crumb: 'Alpha long',
+      kicker: 'Step 2 of 4',
+      title: 'Turn on alpha longitudinal',
+      lede: 'Open <b>Settings → Developer</b>, tap <b>alpha longitudinal</b>, swipe past the warnings, and slide left.',
+      sim: 'st_alpha',
+      yesLabel: 'Alpha longitudinal is on',
+      noLabel: 'Can’t find it or it’s greyed out?',
+      yes: () => { flags.enabledAlpha = true; return 'st_stops'; },
+      no: 'st_missing'
+    },
+    st_stops: {
+      crumb: 'Enhanced Stops',
+      kicker: () => flags.enabledAlpha ? 'Step 3 of 4' : 'Step 1 of 2',
+      title: 'Turn on Enhanced Stops',
+      lede: 'This setting helps StarPilot respond reliably to stop signs.',
+      bullets: [
+        'Open <span class="path-chip">Settings → Driving Controls → Long Planner</span>.',
+        'Turn on <b>Enhanced Stops</b> (and keep <b>Use StarPilot Longitudinal Planner</b> on).',
+        'Optional: adjust <b>Stop Distance Adjustment</b> if you want it to stop closer or farther back.'
+      ],
+      note: () => flags.usedForcedOffroad
+        ? '<b>Before you drive later:</b> Leave <b>Force On-road</b> alone — reboot once via <span class="path-chip">Settings → Device → Reboot</span> while parked to return to Auto.'
+        : 'Enhanced Stops starts off on devices that ran openpilot or another fork before StarPilot.',
+      doneBtn: 'Enhanced Stops is on →',
+      next: 'st_mode'
+    },
+    st_mode: {
+      crumb: 'Driving Mode',
+      kicker: () => flags.enabledAlpha ? 'Step 4 of 4' : 'Step 2 of 2',
+      title: 'Choose End to End or Automatic',
+      lede: 'Enhanced Stops handles stop signs in every mode. Switching Driving Mode adds red lights and curves.',
+      bullets: [
+        'Open <span class="path-chip">Settings → Driving Controls → Driving Modes → Driving Mode</span>.',
+        'Pick <b>End to End</b> (always uses the model for lights &amp; curves) or <b>Automatic</b> (switches in when predicting a stop).'
+      ],
+      doneBtn: 'All set — finish →',
+      next: 'st_done'
+    },
+    st_done: {
+      crumb: 'Done',
+      tone: 'ok',
+      confirmHud: () => flags.enabledAlpha,
+      title: 'It’s now on!',
+      lede: () => flags.enabledAlpha
+        ? 'Next time you engage on the road, look at the bottom-right rail on your comma four to confirm Alpha Longitudinal is active.'
+        : 'Enhanced Stops and your Driving Mode are ready. Watch the road and stay ready to brake.',
+      tips: () => [
+        'Stop sign and red light detection can still miss stops — <b>always stay ready to brake.</b>',
+        'After Enhanced Stops brings you to a full stop, tap the gas pedal to continue.',
+        'Keep <b>Use StarPilot Longitudinal Planner</b> turned on in Long Planner.',
+        ...(flags.usedForcedOffroad ? ['<b>Reminder:</b> Reboot via <b>Settings → Device → Reboot</b> while parked so Force Off-road returns to Auto before driving.'] : [])
+      ]
+    },
+    st_missing: {
+      crumb: 'Troubleshoot',
+      tone: 'info',
+      title: 'Toggle missing or greyed out?',
+      lede: 'Check these first:',
+      tips: [
+        '<b>Greyed out?</b> StarPilot requires Offroad mode. <button type="button" class="inline-link" data-goto-node="st_offroad">Go back to Step 1</button> and use <b>Force Off-road</b> while parked with the ignition on.',
+        '<b>Missing completely?</b> Start the car once while parked with the comma connected so StarPilot identifies your car, then check Developer settings again.'
+      ],
+      backBtn: 'Back to alpha step'
+    },
+
+    // Shared steps & endings
+    seen: {
+      crumb: 'First start',
+      title: () => 'Have you started the car since installing ' + SW[sw].name + '?',
+      lede: 'The alpha longitudinal toggle only appears after your comma has seen your car at least once.',
+      yesLabel: 'Yes',
+      noLabel: 'Not yet',
+      yes: () => sw === 'o' ? 'op_alpha' : sw === 's' ? 'sp_offroad' : 'st_offroad',
+      no: 'drive'
+    },
+    drive: {
+      crumb: 'Start car',
+      kicker: () => flags.reinstalled ? 'Step 3 of 4' : 'Quick prep',
+      title: 'Start your car once',
+      lede: () => 'This lets ' + SW[sw].name + ' recognize your exact car. You can stay parked.',
+      bullets: () => [
+        'Turn your car on with the comma connected and wait for ' + SW[sw].name + ' to boot up.',
+        'Keep driving assistance off, then switch the car off (or into accessory mode if you don’t have comma power) so it goes back <b>Offroad</b>.'
+      ],
+      doneBtn: 'Done — next step →',
+      next: () => sw === 'o' ? 'op_alpha' : sw === 's' ? 'sp_offroad' : 'st_offroad'
+    },
+    stay: {
+      crumb: 'Result',
+      tone: 'info',
+      title: () => sw === 'o' ? 'Stay on release' : 'Stay on OEM cruise',
+      lede: () => 'Your car’s OEM cruise control handles speed. It follows cars ahead, but won’t stop for red lights or stop signs.'
+    },
+    stock: {
+      crumb: 'Result',
+      tone: 'stop',
+      title: 'This car can’t stop for lights or signs',
+      lede: () => SW[sw].name + ' can’t control gas and brakes on this car. Your car’s OEM cruise control stays in charge.',
+      note: () => sw === 'o' && toyota() ? '<b>Tip:</b> sunnypilot and StarPilot support a Smart DSU on some Toyota and Lexus models — start over and pick one of them to check.' : ''
+    },
+    unlisted: {
+      crumb: 'Result',
+      tone: 'stop',
+      title: () => 'Not in ' + SW[sw].name + '’s supported list',
+      lede: () => car && car.n ? statusExplain(sw, st()) : 'If your car isn’t listed, ' + SW[sw].name + ' doesn’t support driving it yet.'
+    }
+  };
+
+  const val = v => typeof v === 'function' ? v() : v;
+
+  // ---------- DOM & Rendering ----------
+  const crumbsEl = document.getElementById('crumbs');
+  const stageEl = document.getElementById('stage');
+  const resetTopBtn = document.getElementById('reset-top');
+  const themeBtn = document.getElementById('theme-btn');
+
+  function clearSims() {
+    activeSims.forEach(s => s.destroy());
+    activeSims = [];
+  }
+
+  function renderThemeIcon() {
+    const isLight = document.documentElement.dataset.theme === 'light';
+    themeBtn.innerHTML = isLight ? SVG.moon : SVG.sun;
+    themeBtn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+    themeBtn.title = isLight ? 'Dark mode' : 'Light mode';
+  }
+
+  function crumbLabel(p) {
+    if (p.id === 'start') return SW[p.a].name + (branch && branch !== 'unknown' ? ' · ' + branch : '');
+    if (p.id === 'car') return p.a;
+    return NODES[p.id].crumb;
+  }
+
+  function renderCrumbs() {
+    resetTopBtn.hidden = path.length === 0 && cur === 'start';
+    const items = path.map((p, i) =>
+      '<button type="button" class="crumb" data-jump="' + i + '">' + esc(crumbLabel(p)) + '</button><span class="crumb-sep">›</span>'
+    );
+    items.push('<span class="crumb cur" aria-current="step">' + esc(NODES[cur].crumb) + '</span>');
+    crumbsEl.innerHTML = items.join('');
+    crumbsEl.scrollLeft = crumbsEl.scrollWidth;
+  }
+
+  function renderVerdict(c) {
+    if (!c) return '';
+    const v = verdict(c);
+    let h = '<div class="verdict" role="status"><div class="verdict-top"><span class="verdict-ask">Stops for red lights &amp; stop signs?</span><span class="badge ' + v.t + '">' + esc(v.l) + '</span></div>';
+    if (v.rows) {
+      h += '<div class="ba-grid">' + v.rows.map(([label, k, text]) =>
+        '<div class="ba-row"><span class="ba-dot ' + k + '">' + SVG[k] + '</span><div><strong>' + esc(label) + '</strong><p>' + text + '</p></div></div>'
+      ).join('') + '</div>';
+    } else {
+      h += '<p class="verdict-one">' + v.one + '</p>';
+    }
+    const notes = [];
+    if (c.pk && c.pk !== 'All') notes.push('<b>Trim / package:</b> ' + esc(c.pk));
+    if (v.t !== 'no') notes.push('Always stay ready to brake — stops can be missed.');
+    if (c[sw] === 'A') notes.push('Alpha longitudinal may disable automatic emergency braking (AEB).');
+    if (sw === 'p' && c.meb) notes.push('StarPilot controls speed by default on this car.');
+    const as = sw === 'o' ? c.oa : sw === 's' ? c.sa : c.pa;
+    if (as) notes.push('Listed as “' + esc(as) + '”.');
+    if (notes.length) h += '<div class="verdict-notes">' + notes.map(n => '<p>' + n + '</p>').join('') + '</div>';
+    return h + '</div>';
+  }
+
+  function renderHudCompare() {
+    const isStar = sw === 'p';
+    const stockImg = isStar ? ASSETS.st_hud_stock : ASSETS.hud_stock;
+    const alphaImg = isStar ? ASSETS.st_hud_alpha : ASSETS.hud_alpha;
+    const ringCls = isStar ? 'hud-ring right' : 'hud-ring';
+    return '<div class="hud-compare" aria-label="How to confirm Alpha Longitudinal is active">' +
+      '<div class="hud-card">' +
+        '<div class="hud-head"><span class="hud-tag stock">Stock SCC (OEM cruise)</span></div>' +
+        '<div class="hud-shot"><img src="' + (stockImg || '') + '" alt="' + SW[sw].name + ' comma four onroad screen showing the cruise dial icon for stock SCC"><span class="' + ringCls + '" aria-hidden="true"></span></div>' +
+        '<p class="hud-cap"><b>Cruise dial icon:</b> Your car’s OEM cruise control is still handling speed.</p>' +
+      '</div>' +
+      '<div class="hud-card active">' +
+        '<div class="hud-head"><span class="hud-tag alpha">✓ Alpha Longitudinal active</span></div>' +
+        '<div class="hud-shot"><img src="' + (alphaImg || '') + '" alt="' + SW[sw].name + ' comma four onroad screen showing the car and following distance bars icon for Alpha Longitudinal"><span class="' + ringCls + '" aria-hidden="true"></span></div>' +
+        '<p class="hud-cap"><b>' + (isStar ? 'Green car &amp; distance bars:' : 'Car &amp; distance bars:') + '</b> Confirmed — ' + SW[sw].name + ' is now controlling gas and brakes.</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function drawSearchList() {
+    const ul = document.getElementById('car-opts');
+    const inp = document.getElementById('car-q');
+    if (!ul || !inp) return;
+    const open = q.trim() !== '' && !pickCar;
+    ul.hidden = !open;
+    inp.setAttribute('aria-expanded', String(open));
+    if (!open) { ul.innerHTML = ''; inp.removeAttribute('aria-activedescendant'); return; }
+    const MAX = 60;
+    const shortTag = { ok: 'Yes', mid: 'Not by default', no: 'No' };
+    if (!hits.length) {
+      ul.innerHTML = '<li class="info-row">No matches. Try fewer words, or tap “My car isn’t listed”.</li>';
+      return;
+    }
+    let html = '';
+    if (droppedTrims.length) {
+      html += '<li class="info-row">Showing all trims (including ' + esc(droppedTrims.join(', ')) + ')</li>';
+    }
+    html += hits.slice(0, MAX).map((c, i) => {
+      const t = verdict(c).t;
+      return '<li role="option" id="copt' + i + '" data-car="' + esc(c.n) + '" aria-selected="' + (i === act) + '"' + (i === act ? ' class="act"' : '') + '>' +
+        '<span><b>' + esc(c.n) + '</b>' + (c.pk && c.pk !== 'All' ? '<small>' + esc(c.pk) + '</small>' : '') + '</span>' +
+        '<span class="tag ' + t + '">' + shortTag[t] + '</span></li>';
+    }).join('');
+    if (hits.length > MAX) html += '<li class="info-row">' + (hits.length - MAX) + ' more — keep typing to narrow it down.</li>';
+    ul.innerHTML = html;
+    if (act >= 0) {
+      inp.setAttribute('aria-activedescendant', 'copt' + act);
+      const el = document.getElementById('copt' + act);
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function render(scrollTop) {
+    clearSims();
+    renderCrumbs();
+    const n = NODES[cur];
+    const backBtn = path.length ? '<button type="button" class="text-link" id="back-btn">← Back</button>' : '';
+    let h = '';
+
+    if (cur === 'start') {
+      h =
+        '<div class="head">' +
+          '<div class="kicker"><b>comma four</b> · setup guide</div>' +
+          '<h1>What’s on your comma four?</h1>' +
+          '<p class="lede">Check whether your car stops for red lights and stop signs, then follow along on your device.</p>' +
+        '</div>' +
+        '<div class="sw-grid">' +
+          Object.keys(SW).map(k =>
+            '<button type="button" class="sw-card' + (pickSw === k ? ' on' : '') + '" data-sw="' + k + '" aria-pressed="' + (pickSw === k) + '">' +
+              '<span class="sw-mark">' + SW[k].logo + '</span>' +
+              '<b>' + SW[k].name + '</b>' +
+            '</button>'
+          ).join('') +
+        '</div>';
+
+      if (pickSw) {
+        h +=
+          '<div class="branch-box">' +
+            '<span class="blabel">Which branch?</span>' +
+            '<div class="pills" role="group" aria-label="Branch">' +
+              BRANCHES[pickSw].map(b =>
+                '<button type="button" class="pill-btn' + (branch === b ? ' on' : '') + '" data-branch="' + b + '" aria-pressed="' + (branch === b) + '">' +
+                  esc(branchLabel(b, pickSw)) +
+                '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>';
+      }
+
+      if (pickSw === 's' && branch === 'release-mici') {
+        h +=
+          '<details class="drawer" id="sp-install-drawer">' +
+            '<summary>Haven’t installed sunnypilot yet?</summary>' +
+            '<div class="drawer-body">' +
+              '<p>From the comma four setup screen, drag the lower custom-software slider left, connect Wi-Fi, and enter this address:</p>' +
+              urlCopyHtml(URL_SUNNY) +
+              '<div class="sim-slot" data-sim-lazy="sp_install"></div>' +
+            '</div>' +
+          '</details>';
+      }
+
+      h += '<div class="actions"><button type="button" class="btn" id="go-btn"' + (pickSw && branch ? '' : ' disabled') + '>Continue</button></div>';
+    } else if (cur === 'car') {
+      const selected = CARS.find(c => c.n === pickCar && inList(c));
+      const cta = selected && selected[sw] === 'A' && !testingOnly(selected) ? 'See alpha longitudinal setup' : 'Continue';
+      const total = CARS.filter(inList).length;
+      h =
+        '<div class="head">' +
+          '<h2>Which car do you drive?</h2>' +
+          '<p class="lede">Pick your exact model and year to see what <b>' + SW[sw].name + '</b> supports.</p>' +
+        '</div>' +
+        '<div class="search-wrap">' +
+          '<div class="search-field">' +
+            SVG.search +
+            '<input id="car-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="car-opts" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Make, model or year — e.g. 2023 sonata hybrid" value="' + esc(pickCar || q) + '">' +
+            (pickCar || q ? '<button type="button" class="clear-btn" id="clear-q" aria-label="Clear search">×</button>' : '') +
+            '<ul id="car-opts" class="search-list" role="listbox" aria-label="Matching cars" hidden></ul>' +
+          '</div>' +
+          '<p class="search-hint"' + (selected ? ' hidden' : '') + '>' + total + ' vehicles · try “rav4 2021”, “vw atlas”, or “2023 sonata hybrid”</p>' +
+        '</div>' +
+        (selected ? renderVerdict(selected) : '') +
+        '<div class="actions"><button type="button" class="btn" id="go-btn"' + (selected ? '' : ' disabled') + '>' + cta + '</button></div>' +
+        '<div class="actions"><button type="button" class="text-link" id="nolist-btn">My car isn’t listed</button>' + backBtn + '</div>';
+    } else if (n.tone) {
+      // Ending / Troubleshoot screen
+      const showHud = Boolean(val(n.confirmHud));
+      const tips = val(n.tips);
+      const note = val(n.note);
+      h =
+        '<div class="result-badge ' + n.tone + '" aria-hidden="true">' + SVG[n.tone] + '</div>' +
+        '<div class="head"><h2>' + esc(val(n.title)) + '</h2><p class="lede">' + val(n.lede) + '</p></div>' +
+        (showHud ? renderHudCompare() : '') +
+        (tips && tips.length ? '<ul class="tips">' + tips.map(t => '<li><span>' + t + '</span></li>').join('') + '</ul>' : '') +
+        (note ? '<div class="info-card"><p>' + note + '</p></div>' : '') +
+        '<div class="actions">' +
+          (n.backBtn
+            ? '<button type="button" class="btn" id="back-btn">' + esc(n.backBtn) + '</button><button type="button" class="btn alt" id="again-btn">Start over</button>'
+            : '<button type="button" class="btn" id="again-btn">Start over</button>') +
+        '</div>' +
+        (n.backBtn ? '' : '<div class="actions">' + backBtn + '</div>');
+    } else if (n.riskCard) {
+      const cmbs = val(n.warn);
+      h =
+        '<section class="risk-card" role="alertdialog" aria-labelledby="risk-title">' +
+          '<span class="risk-pill">' + SVG.warn + '<span>Safety warning</span></span>' +
+          '<h2 id="risk-title">' + esc(val(n.title)) + '</h2>' +
+          '<div class="risk-body">' +
+            '<p class="risk-main">Enabling Alpha Longitudinal may potentially disable your car’s <mark>automatic emergency braking (AEB)</mark>.</p>' +
+            (cmbs ? '<p class="risk-cmbs">' + cmbs + '</p>' : '') +
+          '</div>' +
+          '<p class="risk-next">' + val(n.lede) + '</p>' +
+          '<div class="risk-actions">' +
+            '<button type="button" class="btn" data-ans="yes">' + esc(val(n.yesLabel)) + '</button>' +
+            '<button type="button" class="btn alt" data-ans="no">' + esc(val(n.noLabel)) + '</button>' +
+          '</div>' +
+        '</section>' +
+        (backBtn ? '<div class="actions">' + backBtn + '</div>' : '');
+    } else {
+      // Interactive Step or Question Screen
+      const kicker = val(n.kicker);
+      const preamble = val(n.preamble);
+      const warn = val(n.warn);
+      const note = val(n.note);
+      const bullets = val(n.bullets);
+      const u = val(n.url);
+
+      h = '<div class="head">' +
+        (kicker ? '<div class="kicker"><b>' + esc(kicker) + '</b></div>' : '') +
+        '<h2>' + esc(val(n.title)) + '</h2>' +
+        '<p class="lede">' + val(n.lede) + '</p>' +
+      '</div>';
+
+      if (preamble) h += '<div class="info-card"><p>' + preamble + '</p></div>';
+      if (warn) h += '<div class="warn-box">' + warn + '</div>';
+      if (u) h += urlCopyHtml(u);
+      const clipId = val(n.sim);
+      if (clipId) h += '<div class="sim-slot" data-clip="' + clipId + '"></div>';
+      if (bullets) {
+        h += '<ol class="step-list">' + bullets.map((b, i) => '<li><i>' + (i + 1) + '</i><div>' + b + '</div></li>').join('') + '</ol>';
+      }
+      if (n.extraDrawer) {
+        h += '<details class="drawer" data-clip-drawer><summary>' + esc(n.extraDrawer.label) + '</summary><div class="drawer-body"><div class="sim-slot" data-sim-lazy="' + n.extraDrawer.clip + '"></div></div></details>';
+      }
+      if (note) h += '<div class="info-card"><p>' + note + '</p></div>';
+
+      if (n.doneBtn) {
+        h += '<div class="actions"><button type="button" class="btn" data-ans="done">' + esc(val(n.doneBtn)) + '</button></div>';
+      } else {
+        h += '<div class="actions">' +
+          '<button type="button" class="btn" data-ans="yes">' + esc(val(n.yesLabel) || 'Yes') + '</button>' +
+          '<button type="button" class="btn alt" data-ans="no">' + esc(val(n.noLabel) || 'No') + '</button>' +
+        '</div>';
+      }
+      if (backBtn) h += '<div class="actions">' + backBtn + '</div>';
+    }
+
+    stageEl.innerHTML = h;
+
+    // Mount any 1:1 walkthrough player on this screen
+    stageEl.querySelectorAll('[data-clip]').forEach(slot => {
+      activeSims.push(window.WalkthroughPlayer.mount(slot, slot.dataset.clip, mediaUrl, hasMedia));
+    });
+
+    // Lazy mount inside any expandable clip drawer (sunnypilot install or Offroad preview)
+    stageEl.querySelectorAll('#sp-install-drawer, [data-clip-drawer]').forEach(drawer => {
+      drawer.addEventListener('toggle', () => {
+        if (!drawer.open) return;
+        const slot = drawer.querySelector('[data-sim-lazy]');
+        if (slot && !slot.dataset.mounted) {
+          slot.dataset.mounted = '1';
+          activeSims.push(window.WalkthroughPlayer.mount(slot, slot.dataset.simLazy, mediaUrl, hasMedia));
+        }
+      });
+    });
+
+    if (scrollTop) {
+      const heading = stageEl.querySelector('h1, h2');
+      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }
+
+  function advance(ans) {
+    let next;
+    if (cur === 'start') {
+      if (!pickSw || !branch) return;
+      sw = pickSw;
+      q = ''; pickCar = ''; car = null; hits = []; droppedTrims = [];
+      flags = { reinstalled: false, enabledAlpha: false, enabledExp: false, usedForcedOffroad: false };
+      next = 'car';
+      ans = sw;
+    } else if (cur === 'car') {
+      next = afterCar();
+    } else {
+      const n = NODES[cur];
+      next = val(ans === 'done' ? n.next : ans === 'yes' ? n.yes : n.no);
+    }
+    path.push({ id: cur, a: cur === 'car' ? (car && car.n ? car.n : 'Not listed') : ans, flags: { ...flags } });
+    cur = next;
+    render(true);
+  }
+
+  function goBack() {
+    const prev = path.pop();
+    if (!prev) return;
+    cur = prev.id;
+    flags = prev.flags ? { ...prev.flags } : { reinstalled: false, enabledAlpha: false, enabledExp: false, usedForcedOffroad: false };
+    if (cur === 'start') { sw = ''; car = null; }
+    render(true);
+  }
+
+  function resetAll() {
+    sw = ''; pickSw = ''; branch = ''; car = null; pickCar = ''; q = ''; hits = []; droppedTrims = [];
+    cur = 'start'; path = [];
+    flags = { reinstalled: false, enabledAlpha: false, enabledExp: false, usedForcedOffroad: false };
+    render(true);
+  }
+
+  function chooseCar(c) {
+    pickCar = c.n;
+    q = c.n;
+    hits = [];
+    droppedTrims = [];
+    act = -1;
+    render(false);
+    const g = document.getElementById('go-btn');
+    if (g) g.focus({ preventScroll: true });
+  }
+
+  // ---------- Event Wiring ----------
+  document.addEventListener('click', e => {
+    const opt = e.target.closest('[data-car]');
+    if (opt) {
+      const found = CARS.find(c => c.n === opt.dataset.car && inList(c));
+      if (found) chooseCar(found);
+      return;
+    }
+
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    if (btn.id === 'theme-btn') {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      renderThemeIcon();
+      return;
+    }
+    if (btn.id === 'reset-top' || btn.id === 'again-btn') { resetAll(); return; }
+    if (btn.id === 'back-btn') { goBack(); return; }
+
+    if (btn.dataset.jump !== undefined) {
+      const i = +btn.dataset.jump;
+      if (!path[i]) return;
+      cur = path[i].id;
+      flags = path[i].flags ? { ...path[i].flags } : { reinstalled: false, enabledAlpha: false, enabledExp: false, usedForcedOffroad: false };
+      path = path.slice(0, i);
+      if (cur === 'start') { sw = ''; car = null; }
+      render(true);
+      return;
+    }
+
+    if (btn.dataset.gotoNode) {
+      const target = btn.dataset.gotoNode;
+      if (!NODES[target]) return;
+      const idx = path.findIndex(p => p.id === target);
+      if (idx >= 0) {
+        cur = path[idx].id;
+        flags = path[idx].flags ? { ...path[idx].flags } : { reinstalled: false, enabledAlpha: false, enabledExp: false, usedForcedOffroad: false };
+        path = path.slice(0, idx);
+      } else {
+        cur = target;
+      }
+      render(true);
+      return;
+    }
+
+    if (btn.dataset.sw) {
+      if (pickSw !== btn.dataset.sw) branch = '';
+      pickSw = btn.dataset.sw;
+      render(false);
+      return;
+    }
+    if (btn.dataset.branch) {
+      branch = btn.dataset.branch;
+      render(false);
+      return;
+    }
+    if (btn.id === 'clear-q') {
+      q = ''; pickCar = ''; hits = []; droppedTrims = []; act = -1;
+      render(false);
+      const inp = document.getElementById('car-q');
+      if (inp) inp.focus();
+      return;
+    }
+    if (btn.id === 'nolist-btn') {
+      car = { n: '', mk: '', o: 'X', s: 'X', p: 'X' };
+      advance();
+      return;
+    }
+    if (btn.id === 'go-btn') {
+      if (cur === 'car') {
+        car = CARS.find(c => c.n === pickCar && inList(c));
+        if (!car) return;
+      }
+      advance();
+      return;
+    }
+    if (btn.dataset.ans) {
+      advance(btn.dataset.ans);
+      return;
+    }
+    if (btn.dataset.copy) {
+      const txt = btn.dataset.copy;
+      const done = () => { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy address'; }, 1800); };
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          const ok = document.execCommand('copy'); ta.remove();
+          if (ok) done(); else btn.textContent = 'Select to copy';
+        } catch { btn.textContent = 'Select to copy'; }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, fallback);
+      } else fallback();
+      return;
+    }
+  });
+
+  stageEl.addEventListener('input', e => {
+    if (e.target.id !== 'car-q') return;
+    q = e.target.value;
+    if (pickCar) {
+      pickCar = '';
+      render(false);
+      const inp = document.getElementById('car-q');
+      if (inp) { inp.value = q; inp.focus(); inp.setSelectionRange(q.length, q.length); }
+    }
+    const res = searchCars(q);
+    hits = res.items;
+    droppedTrims = res.droppedTrims;
+    act = hits.length ? 0 : -1;
+    drawSearchList();
+  });
+
+  stageEl.addEventListener('keydown', e => {
+    if (e.target.id !== 'car-q') return;
+    const count = Math.min(hits.length, 60);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!count || pickCar) return;
+      e.preventDefault();
+      act = (act + (e.key === 'ArrowDown' ? 1 : count - 1)) % count;
+      drawSearchList();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!pickCar && act >= 0 && hits[act]) chooseCar(hits[act]);
+      else if (pickCar) { const g = document.getElementById('go-btn'); if (g) g.click(); }
+    } else if (e.key === 'Escape') {
+      if (pickCar) { e.target.select(); return; }
+      q = ''; hits = []; droppedTrims = []; act = -1; e.target.value = '';
+      drawSearchList();
+    }
+  });
+
+  stageEl.addEventListener('mousedown', e => {
+    if (e.target.closest && e.target.closest('#car-opts')) e.preventDefault();
+  });
+  stageEl.addEventListener('focusout', e => {
+    if (e.target.id === 'car-q') {
+      const ul = document.getElementById('car-opts');
+      if (ul) ul.hidden = true;
+      e.target.setAttribute('aria-expanded', 'false');
+    }
+  });
+  stageEl.addEventListener('focusin', e => {
+    if (e.target.id !== 'car-q') return;
+    if (pickCar) e.target.select();
+    else if (q.trim()) drawSearchList();
+  });
+
+  // Initialize theme (dark-first like chill.comma.ai)
+  document.documentElement.dataset.theme = 'dark';
+  renderThemeIcon();
+  render(false);
+})();
+
+</script>
+</body>
+</html>
