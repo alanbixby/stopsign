@@ -1,10 +1,8 @@
 # Stop Sign Guide
 
-Interactive step-by-step setup guide to check whether your car stops for red lights and stop signs on **openpilot**, **sunnypilot**, or **StarPilot** (comma four), and walk through Alpha Longitudinal setup with real 1:1 device recordings.
+Live at **https://alphalong.bxb.gg/**
 
-## Custom Domain
-
-Ready for `stopsign.bxb.gg` — point a DNS `CNAME` record for `stopsign` to `alanbixby.github.io` and set `stopsign.bxb.gg` under **Settings → Pages → Custom domain**.
+Check if your car can stop for stop signs automatically on **openpilot**, **sunnypilot**, or **StarPilot**, with a step-by-step guide to enabling Alpha Longitudinal on a comma four using real 1:1 device recordings.
 
 ## Disclaimer
 
